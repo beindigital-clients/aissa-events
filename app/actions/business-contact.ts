@@ -6,6 +6,7 @@ import {
   type BusinessLeadErrors,
 } from "@/lib/contact/business-schema";
 import { checkContactRateLimit } from "@/lib/contact/rate-limit";
+import { isHoneypotTriggered, nullToUndefined } from "@/lib/contact/form-data";
 import { sendBusinessLeadEmail } from "@/lib/contact/resend";
 import { pushBusinessLeadToHubspot } from "@/lib/contact/hubspot";
 import type { BusinessLeadState } from "./business-contact-state";
@@ -14,9 +15,9 @@ import type { BusinessLeadState } from "./business-contact-state";
  * Server Action du formulaire de qualification B2B (page Entreprises).
  *
  * Même pipeline que le formulaire de contact générique :
- *  1. Parse + validation Zod (champs obligatoires : coordonnées, type, effectif,
+ *  1. Honeypot (`website` rempli ou absent → bot, succès simulé)
+ *  2. Parse + validation Zod (champs obligatoires : coordonnées, type, effectif,
  *     période, budget)
- *  2. Honeypot (`website` rempli → bot, succès simulé)
  *  3. Rate-limit Upstash (5/h/IP) — partagé avec le contact générique
  *  4. Envoi email Resend (obligatoire) vers contact@aissaevents.com
  *  5. Push HubSpot (optionnel — n'échoue pas si absent)
@@ -25,7 +26,12 @@ export async function submitBusinessForm(
   _prevState: BusinessLeadState,
   formData: FormData,
 ): Promise<BusinessLeadState> {
-  // 1. Parse
+  // 1. Honeypot rempli ou absent → succès silencieux
+  if (isHoneypotTriggered(formData)) {
+    return { status: "success", submittedAt: Date.now() };
+  }
+
+  // 2. Parse
   const raw = {
     company: formData.get("company"),
     sector: formData.get("sector"),
@@ -47,15 +53,9 @@ export async function submitBusinessForm(
     website: formData.get("website"),
   };
 
-  const parsed = BusinessLeadSchema.safeParse(raw);
-
-  // 2. Honeypot rempli → succès silencieux
-  if (
-    parsed.success === false &&
-    parsed.error.issues.some((i) => i.path[0] === "website")
-  ) {
-    return { status: "success", submittedAt: Date.now() };
-  }
+  // Un champ absent du FormData (select désactivé, champ non rendu) donne `null` :
+  // on le traite comme « absent » pour que les champs facultatifs restent valides.
+  const parsed = BusinessLeadSchema.safeParse(nullToUndefined(raw));
 
   if (!parsed.success) {
     const flat = parsed.error.flatten().fieldErrors as BusinessLeadErrors;
