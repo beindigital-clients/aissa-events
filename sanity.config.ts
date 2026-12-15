@@ -38,6 +38,10 @@ export default defineConfig({
   name: "aissa-events",
   title: "Aïssa Events",
   basePath: "/studio",
+  // Jeton de session gardé dans le navigateur : les routes IA du Studio le
+  // font valider côté serveur (voir lib/blog/auth.ts). Sans lui, la connexion
+  // par cookie ne donne aucun jeton à envoyer.
+  auth: { loginMethod: "token" },
   projectId: env.NEXT_PUBLIC_SANITY_PROJECT_ID,
   dataset: env.NEXT_PUBLIC_SANITY_DATASET,
   plugins: [

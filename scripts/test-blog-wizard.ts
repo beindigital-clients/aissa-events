@@ -9,8 +9,7 @@
  *
  * Pré-requis :
  *   - dev server qui tourne sur localhost:3000
- *   - .env.local rempli (BLOG_AI_ADMIN_SECRET, NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN,
- *     SANITY_API_WRITE_TOKEN, AI_GATEWAY_API_KEY)
+ *   - .env.local rempli (SANITY_API_WRITE_TOKEN, STUDIO_SESSION_TOKEN, AI_GATEWAY_API_KEY)
  *   - au moins une catégorie en base (slug "conseils" par défaut)
  */
 
@@ -29,13 +28,14 @@ import type {
 } from "../lib/blog/types";
 
 const BASE = "http://localhost:3000";
-const TOKEN = process.env.NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN;
 const SANITY_PROJECT_ID = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? "6ue0b6jo";
 const SANITY_DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET ?? "production";
 const SANITY_API_VERSION = process.env.NEXT_PUBLIC_SANITY_API_VERSION ?? "2026-05-09";
 const SANITY_TOKEN = process.env.SANITY_API_WRITE_TOKEN;
+// Jeton de session Sanity d'un éditeur (clé `__studio_auth_token_<projectId>` du navigateur).
+const STUDIO_SESSION_TOKEN = process.env.STUDIO_SESSION_TOKEN;
 
-if (!TOKEN) throw new Error("NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN manquant");
+if (!STUDIO_SESSION_TOKEN) throw new Error("STUDIO_SESSION_TOKEN manquant");
 if (!SANITY_TOKEN) throw new Error("SANITY_API_WRITE_TOKEN manquant");
 
 const sanity = createClient({
@@ -51,7 +51,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${TOKEN}`,
+      Authorization: `Bearer ${STUDIO_SESSION_TOKEN}`,
     },
     body: JSON.stringify(body),
   });

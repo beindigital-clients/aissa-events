@@ -1,5 +1,7 @@
 import { generateText } from "ai";
 import { NextResponse } from "next/server";
+import { env } from "@/env";
+import { checkBlogAdminGate } from "@/lib/blog/auth";
 
 /**
  * Route POST `/api/sanity/generate-alt`
@@ -8,18 +10,38 @@ import { NextResponse } from "next/server";
  * automatiquement un texte alternatif descriptif en français à partir d'une image.
  * Utilise OpenAI gpt-4o-mini via Vercel AI Gateway (même pattern que le reste du projet).
  *
+ * Réservée aux éditeurs connectés au Studio (jeton de session Sanity).
+ * L'image doit venir du CDN Sanity du projet.
+ *
  * Body : { imageUrl: string }
  * Retour : { alt: string }
  */
 
 const VISION_MODEL = "openai/gpt-4o-mini";
 
-export async function POST(req: Request) {
+function isProjectImageUrl(value: string): boolean {
   try {
-    const body = await req.json() as { imageUrl?: string };
+    const url = new URL(value);
+    return (
+      url.origin === "https://cdn.sanity.io" &&
+      !url.username &&
+      !url.password &&
+      url.pathname.startsWith(`/images/${env.NEXT_PUBLIC_SANITY_PROJECT_ID}/`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function POST(req: Request) {
+  const authError = await checkBlogAdminGate(req);
+  if (authError) return authError;
+
+  try {
+    const body = (await req.json()) as { imageUrl?: string };
     const { imageUrl } = body;
 
-    if (!imageUrl || typeof imageUrl !== "string") {
+    if (!imageUrl || typeof imageUrl !== "string" || !isProjectImageUrl(imageUrl)) {
       return NextResponse.json(
         { error: "imageUrl manquant ou invalide." },
         { status: 400 },
@@ -55,6 +77,9 @@ Réponds uniquement avec le texte descriptif, sans ponctuation finale.`,
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[generate-alt] Erreur:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Génération du texte alternatif impossible." },
+      { status: 500 },
+    );
   }
 }
