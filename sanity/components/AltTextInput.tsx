@@ -10,6 +10,7 @@
  */
 import { useCallback, useState } from "react";
 import { StringInputProps, set, useFormValue, useClient } from "sanity";
+import { getStudioAuthHeader } from "./blog-ai/studio-auth";
 
 // Sanity asset reference shape
 interface SanityImageAssetRef {
@@ -79,7 +80,10 @@ export function AltTextInput(props: StringInputProps) {
 
       const res = await fetch("/api/sanity/generate-alt", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: getStudioAuthHeader(),
+        },
         body: JSON.stringify({ imageUrl }),
       });
 

@@ -7,24 +7,14 @@ import type {
   Skeleton,
 } from "@/lib/blog/types";
 
-import { env } from "@/env";
-
-function getAuthHeader(): string {
-  const token = env.NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN;
-  if (!token) {
-    throw new Error(
-      "NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN n'est pas configuré. Ajoute-le dans .env.local.",
-    );
-  }
-  return `Bearer ${token}`;
-}
+import { getStudioAuthHeader } from "./studio-auth";
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: getAuthHeader(),
+      Authorization: getStudioAuthHeader(),
     },
     body: JSON.stringify(body),
   });

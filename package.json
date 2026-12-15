@@ -34,7 +34,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.14.0",
     "motion": "^12.38.0",
-    "next": "16.2.6",
+    "next": "16.4.5",
     "next-sanity": "13.0.0-cache-components.58",
     "next-themes": "^0.4.6",
     "posthog-js": "^1.405.3",
@@ -66,7 +66,7 @@
     "@types/react-dom": "^19",
     "dotenv": "^17.4.2",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.4.5",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
     "typescript": "^5"

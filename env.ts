@@ -32,11 +32,6 @@ const serverSchema = z.object({
   // Admin pages (assistante)
   ADMIN_AGENT_HEALTH_SECRET: z.string().min(8).optional(),
 
-  // Blog AI Generator — secret partagé entre Sanity Studio action et routes /api/admin/blog/*
-  // MVP : valeur identique côté serveur (BLOG_AI_ADMIN_SECRET) et côté client
-  // (NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN). Trade-off documenté dans .context/blog-ai-generator-design.md.
-  BLOG_AI_ADMIN_SECRET: z.string().min(16).optional(),
-
   // GPTZero — détecteur IA externe (legacy, non utilisé après refonte mai 2026).
   GPTZERO_API_KEY: z.string().min(10).optional(),
 
@@ -88,9 +83,6 @@ const clientSchema = z.object({
   NEXT_PUBLIC_META_GRAPH_API_VERSION: z.string().min(1).default("v21.0"),
   NEXT_PUBLIC_META_EMBEDDED_SIGNUP_CONFIG_ID: z.string().min(1).optional(),
 
-  // Blog AI Generator — token Studio (doit matcher BLOG_AI_ADMIN_SECRET côté serveur)
-  NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN: z.string().min(16).optional(),
-
   // Dropbox Chooser — App key pour la source d'images Dropbox du Studio.
   // Publique (restreinte par domaine dans la console Dropbox). Sans clé, l'onglet
   // Dropbox affiche un message de config. Cf. sanity/assetSources/dropbox.tsx.
@@ -105,7 +97,6 @@ const clientEnvRaw: Record<string, string | undefined> = {
   NEXT_PUBLIC_META_APP_ID: process.env.NEXT_PUBLIC_META_APP_ID,
   NEXT_PUBLIC_META_GRAPH_API_VERSION: process.env.NEXT_PUBLIC_META_GRAPH_API_VERSION,
   NEXT_PUBLIC_META_EMBEDDED_SIGNUP_CONFIG_ID: process.env.NEXT_PUBLIC_META_EMBEDDED_SIGNUP_CONFIG_ID,
-  NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN: process.env.NEXT_PUBLIC_BLOG_AI_ADMIN_TOKEN,
   NEXT_PUBLIC_DROPBOX_APP_KEY: process.env.NEXT_PUBLIC_DROPBOX_APP_KEY,
 };
 
