@@ -10,6 +10,10 @@ import {
   INITIAL_BUSINESS_STATE,
   type BusinessLeadState,
 } from "@/app/actions/business-contact-state";
+import {
+  FieldValuesProvider,
+  useFieldValue,
+} from "@/components/home/contact-fields";
 import type { EvenementPageQueryResult } from "@/sanity.types";
 
 type QualifData = NonNullable<EvenementPageQueryResult>["qualificationForm"];
@@ -46,6 +50,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
   );
 
   return (
+    <FieldValuesProvider value={state.values}>
     <section id="devis" className="scroll-mt-24 bg-cream py-28 sm:py-36">
       <div className="mx-auto max-w-[900px] px-6 sm:px-10">
         <motion.div
@@ -173,7 +178,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
                         key={opt}
                         className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--rule)] bg-cream px-4 py-2 text-[13px] text-ink-soft transition-colors hover:border-bordeaux/40 has-[:checked]:border-bordeaux has-[:checked]:bg-bordeaux/5 has-[:checked]:text-bordeaux"
                       >
-                        <input type="checkbox" name="services" value={opt} className="size-3.5 accent-bordeaux" />
+                        <input type="checkbox" name="services" value={opt} defaultChecked={Boolean(state.values?.services?.includes(opt))} className="size-3.5 accent-bordeaux" />
                         {opt}
                       </label>
                     ))}
@@ -192,7 +197,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
 
               {/* Consentement */}
               <label htmlFor="biz-consent" className="flex items-start gap-3 text-[12px] leading-[1.55] text-ink-soft">
-                <input id="biz-consent" name="consent" type="checkbox" required className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux" />
+                <input id="biz-consent" name="consent" type="checkbox" required defaultChecked={Boolean(state.values?.consent?.length)} className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux" />
                 <span>
                   {t(data?.consentText, "J'accepte que mes données soient utilisées pour répondre à ma demande.")}{" "}
                   <a href="/politique-confidentialite" className="underline underline-offset-2 hover:text-bordeaux">
@@ -227,6 +232,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
         </div>
       </div>
     </section>
+    </FieldValuesProvider>
   );
 }
 
@@ -258,6 +264,7 @@ function TextField({
   inputMode?: "text" | "email" | "tel" | "numeric" | "decimal" | "search" | "url" | "none";
 }) {
   const id = `biz-${name}`;
+  const defaultValue = useFieldValue(name);
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
@@ -269,6 +276,7 @@ function TextField({
         placeholder={placeholder}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        defaultValue={defaultValue}
         aria-invalid={Boolean(error) || undefined}
         className="w-full border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux"
       />
@@ -291,6 +299,7 @@ function TextArea({
   error?: string;
 }) {
   const id = `biz-${name}`;
+  const defaultValue = useFieldValue(name);
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
@@ -299,6 +308,7 @@ function TextArea({
         name={name}
         rows={rows}
         placeholder={placeholder}
+        defaultValue={defaultValue}
         aria-invalid={Boolean(error) || undefined}
         className="w-full resize-y border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux"
       />
@@ -321,14 +331,18 @@ function SelectField({
   error?: string;
 }) {
   const id = `biz-${name}`;
+  const defaultValue = useFieldValue(name);
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
       <select
+        // Même raison que dans `home/contact-fields.tsx` : React ignore un
+        // changement de `defaultValue` sur un <select> déjà monté.
+        key={defaultValue ?? ""}
         id={id}
         name={name}
         required={required}
-        defaultValue=""
+        defaultValue={defaultValue ?? ""}
         aria-invalid={Boolean(error) || undefined}
         className="w-full appearance-none border-b border-ink bg-transparent py-3 pr-8 font-sans text-[15px] text-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux"
         style={{

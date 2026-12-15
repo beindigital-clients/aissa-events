@@ -6,7 +6,11 @@ import {
   type BusinessLeadErrors,
 } from "@/lib/contact/business-schema";
 import { checkContactRateLimit } from "@/lib/contact/rate-limit";
-import { isHoneypotTriggered, nullToUndefined } from "@/lib/contact/form-data";
+import {
+  isHoneypotTriggered,
+  nullToUndefined,
+  readSubmittedValues,
+} from "@/lib/contact/form-data";
 import { sendBusinessLeadEmail } from "@/lib/contact/resend";
 import { pushBusinessLeadToHubspot } from "@/lib/contact/hubspot";
 import type { BusinessLeadState } from "./business-contact-state";
@@ -63,6 +67,7 @@ export async function submitBusinessForm(
       status: "error",
       errors: flat,
       generalError: "Merci de corriger les champs en rouge.",
+      values: readSubmittedValues(formData),
     };
   }
 
@@ -79,6 +84,7 @@ export async function submitBusinessForm(
       status: "rate_limited",
       generalError:
         "Trop de demandes depuis votre adresse. Réessayez dans une heure ou appelez-nous.",
+      values: readSubmittedValues(formData),
     };
   }
 
@@ -94,6 +100,7 @@ export async function submitBusinessForm(
       status: "error",
       generalError:
         "Impossible d'envoyer votre demande pour l'instant. Merci de nous contacter par téléphone.",
+      values: readSubmittedValues(formData),
     };
   }
 

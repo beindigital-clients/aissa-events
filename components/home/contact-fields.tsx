@@ -1,10 +1,29 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
+import type { SubmittedValues } from "@/lib/contact/form-data";
 
 /**
  * Primitives de champ partagées par les deux formulaires de la section contact
  * (particulier + professionnel). Même rendu que l'existant ; `idPrefix` évite les
  * collisions d'`id` puisque les deux formulaires cohabitent sur la page d'accueil.
  */
+
+/**
+ * Saisie du visiteur renvoyée par la Server Action après un échec.
+ *
+ * React 19 réinitialise le formulaire après chaque action, même en erreur : les
+ * champs étant non contrôlés, ils reviendraient vides. Le formulaire fournit les
+ * valeurs renvoyées par le serveur via ce contexte, et chaque champ les reprend
+ * en `defaultValue` (la valeur restaurée par la réinitialisation).
+ */
+const FieldValuesContext = createContext<SubmittedValues | undefined>(undefined);
+export const FieldValuesProvider = FieldValuesContext.Provider;
+
+/** Dernière valeur saisie pour ce champ (ou `undefined` au premier affichage). */
+export function useFieldValue(name: string): string | undefined {
+  return useContext(FieldValuesContext)?.[name]?.[0];
+}
 
 type InputMode =
   | "text"
@@ -58,6 +77,7 @@ export function TextField({
   inputMode?: InputMode;
 }) {
   const id = `${idPrefix}-${name}`;
+  const defaultValue = useFieldValue(name);
   return (
     <div>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -69,6 +89,7 @@ export function TextField({
         placeholder={placeholder}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        defaultValue={defaultValue}
         aria-invalid={Boolean(error) || undefined}
         className={inputClass}
       />
@@ -99,6 +120,7 @@ export function TextAreaField({
   error?: string;
 }) {
   const id = `${idPrefix}-${name}`;
+  const defaultValue = useFieldValue(name);
   return (
     <div>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -110,6 +132,7 @@ export function TextAreaField({
         minLength={minLength}
         maxLength={maxLength}
         placeholder={placeholder}
+        defaultValue={defaultValue}
         aria-invalid={Boolean(error) || undefined}
         className={`min-h-[110px] resize-y ${inputClass}`}
       />
@@ -136,14 +159,20 @@ export function SelectField({
   placeholder?: string;
 }) {
   const id = `${idPrefix}-${name}`;
+  const defaultValue = useFieldValue(name);
   return (
     <div>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <select
+        // React ne met pas à jour la sélection par défaut d'un <select> quand
+        // `defaultValue` change après le premier rendu : la réinitialisation du
+        // formulaire la ramènerait à « Sélectionnez ». La clé remonte la liste
+        // avec la bonne option.
+        key={defaultValue ?? ""}
         id={id}
         name={name}
         required={required}
-        defaultValue=""
+        defaultValue={defaultValue ?? ""}
         aria-invalid={Boolean(error) || undefined}
         className="w-full appearance-none border-b border-ink bg-transparent py-3 pr-8 font-sans text-[15px] text-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux"
         style={{

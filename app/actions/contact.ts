@@ -3,7 +3,11 @@
 import { headers } from "next/headers";
 import { ContactFormSchema, type ContactFormErrors } from "@/lib/contact/schema";
 import { checkContactRateLimit } from "@/lib/contact/rate-limit";
-import { isHoneypotTriggered, nullToUndefined } from "@/lib/contact/form-data";
+import {
+  isHoneypotTriggered,
+  nullToUndefined,
+  readSubmittedValues,
+} from "@/lib/contact/form-data";
 import { sendLeadEmail } from "@/lib/contact/resend";
 import { pushLeadToHubspot } from "@/lib/contact/hubspot";
 import type { ContactFormState } from "./contact-state";
@@ -51,6 +55,7 @@ export async function submitContactForm(
       status: "error",
       errors: flat,
       generalError: "Merci de corriger les champs en rouge.",
+      values: readSubmittedValues(formData),
     };
   }
 
@@ -67,6 +72,7 @@ export async function submitContactForm(
       status: "rate_limited",
       generalError:
         "Trop de soumissions depuis votre adresse. Réessayez dans une heure ou contactez-nous par téléphone.",
+      values: readSubmittedValues(formData),
     };
   }
 
@@ -83,6 +89,7 @@ export async function submitContactForm(
       status: "error",
       generalError:
         "Impossible d'envoyer votre message pour l'instant. Merci de nous contacter par téléphone.",
+      values: readSubmittedValues(formData),
     };
   }
 

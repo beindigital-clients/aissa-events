@@ -8,7 +8,12 @@ import {
   INITIAL_BUSINESS_STATE,
   type BusinessLeadState,
 } from "@/app/actions/business-contact-state";
-import { TextField, TextAreaField, SelectField } from "./contact-fields";
+import {
+  FieldValuesProvider,
+  TextField,
+  TextAreaField,
+  SelectField,
+} from "./contact-fields";
 import type { HomePageQueryResult } from "@/sanity.types";
 
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
@@ -73,7 +78,7 @@ export function ProContactForm({ data }: { data?: ContactData }) {
     hasFieldErrors ? state.errors?.[name]?.[0] : undefined;
 
   return (
-    <>
+    <FieldValuesProvider value={state.values}>
       {(eyebrow || title) && (
         <div className="mb-8 border-b border-[var(--rule)] pb-6">
           {eyebrow && (
@@ -233,6 +238,7 @@ export function ProContactForm({ data }: { data?: ContactData }) {
               name="consent"
               type="checkbox"
               required
+              defaultChecked={Boolean(state.values?.consent?.length)}
               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux"
             />
             <span>
@@ -283,6 +289,6 @@ export function ProContactForm({ data }: { data?: ContactData }) {
           )}
         </form>
       )}
-    </>
+    </FieldValuesProvider>
   );
 }
