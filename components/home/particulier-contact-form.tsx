@@ -8,7 +8,12 @@ import {
   INITIAL_CONTACT_STATE,
   type ContactFormState,
 } from "@/app/actions/contact-state";
-import { TextField, TextAreaField, SelectField } from "./contact-fields";
+import {
+  FieldValuesProvider,
+  TextField,
+  TextAreaField,
+  SelectField,
+} from "./contact-fields";
 import type { HomePageQueryResult } from "@/sanity.types";
 
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
@@ -38,7 +43,7 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
     hasFieldErrors ? state.errors?.[name]?.[0] : undefined;
 
   return (
-    <>
+    <FieldValuesProvider value={state.values}>
       {(formEyebrow || formTitle) && (
         <div className="mb-8 border-b border-[var(--rule)] pb-6">
           {formEyebrow && (
@@ -177,6 +182,7 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
               name="consent"
               type="checkbox"
               required
+              defaultChecked={Boolean(state.values?.consent?.length)}
               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux"
             />
             <span>
@@ -216,6 +222,6 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
           </button>
         </form>
       )}
-    </>
+    </FieldValuesProvider>
   );
 }
