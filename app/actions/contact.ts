@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { ContactFormSchema, type ContactFormErrors } from "@/lib/contact/schema";
 import { checkContactRateLimit } from "@/lib/contact/rate-limit";
+import { isHoneypotTriggered, nullToUndefined } from "@/lib/contact/form-data";
 import { sendLeadEmail } from "@/lib/contact/resend";
 import { pushLeadToHubspot } from "@/lib/contact/hubspot";
 import type { ContactFormState } from "./contact-state";
@@ -11,8 +12,8 @@ import type { ContactFormState } from "./contact-state";
  * Server Action invoqué depuis le `<form action={...}>` côté client.
  *
  * Pipeline :
- *  1. Parse + validate via Zod
- *  2. Détection honeypot (champ `website` rempli → bot, on simule un succès)
+ *  1. Détection honeypot (champ `website` rempli ou absent → bot, on simule un succès)
+ *  2. Parse + validate via Zod
  *  3. Rate-limit Upstash (5/h/IP) — silently disabled si pas configuré
  *  4. Envoi email Resend (obligatoire)
  *  5. Push HubSpot (optionnel — n'échoue pas si manquant)
@@ -22,7 +23,12 @@ export async function submitContactForm(
   _prevState: ContactFormState,
   formData: FormData,
 ): Promise<ContactFormState> {
-  // 1. Parse + validate
+  // 1. Honeypot rempli ou absent → on simule un succès silencieux (le bot ne saura jamais)
+  if (isHoneypotTriggered(formData)) {
+    return { status: "success", submittedAt: Date.now() };
+  }
+
+  // 2. Parse + validate
   const raw = {
     firstName: formData.get("firstName"),
     lastName: formData.get("lastName"),
@@ -35,12 +41,9 @@ export async function submitContactForm(
     website: formData.get("website"),
   };
 
-  const parsed = ContactFormSchema.safeParse(raw);
-
-  // 2. Honeypot rempli → on simule un succès silencieux (le bot ne saura jamais)
-  if (parsed.success === false && parsed.error.issues.some((i) => i.path[0] === "website")) {
-    return { status: "success", submittedAt: Date.now() };
-  }
+  // Un champ absent du FormData (select désactivé, champ non rendu) donne `null` :
+  // on le traite comme « absent » pour que les champs facultatifs restent valides.
+  const parsed = ContactFormSchema.safeParse(nullToUndefined(raw));
 
   if (!parsed.success) {
     const flat = parsed.error.flatten().fieldErrors as ContactFormErrors;
