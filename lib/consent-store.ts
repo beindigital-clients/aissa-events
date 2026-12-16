@@ -1,31 +1,36 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { startAnalytics, stopAnalytics } from "@/lib/analytics";
 import {
   CONSENT_KEY,
   browserStorage,
+  mayLoadAnalytics,
+  mayLoadAssistant,
   readConsent,
   writeConsent,
-  type ConsentChoice,
+  type ConsentChoices,
 } from "@/lib/consent";
 
 /**
- * Petit store externe, lu avec `useSyncExternalStore`, partagé entre le bandeau
- * et le bouton « Gérer mes cookies » du pied de page.
+ * Petit store externe, lu avec `useSyncExternalStore`, partagé entre le bandeau,
+ * le bouton « Gérer mes cookies » du pied de page et le chargement de Limova.
  *
  * Côté serveur et pendant l'hydratation, `ready` vaut false : le bandeau ne
- * s'affiche pas, donc le HTML serveur et le premier rendu navigateur sont identiques.
+ * s'affiche pas et Limova ne se charge pas, donc le HTML serveur et le premier
+ * rendu navigateur sont identiques.
  */
 export type ConsentState = {
   ready: boolean;
-  choice: ConsentChoice | null;
+  /** Le choix enregistré, ou `null` si le visiteur n'a rien choisi (ou si le choix a expiré). */
+  choices: ConsentChoices | null;
   /** Le visiteur a rouvert le bandeau depuis le pied de page. */
   reopened: boolean;
 };
 
 export const SERVER_STATE: ConsentState = {
   ready: false,
-  choice: null,
+  choices: null,
   reopened: false,
 };
 
@@ -40,7 +45,7 @@ function emit(next: ConsentState) {
 export function getSnapshot(): ConsentState {
   state ??= {
     ready: true,
-    choice: readConsent(browserStorage()),
+    choices: readConsent(browserStorage()),
     reopened: false,
   };
   return state;
@@ -50,17 +55,39 @@ export function getServerSnapshot(): ConsentState {
   return SERVER_STATE;
 }
 
+export function useConsent(): ConsentState {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
 /**
- * Un autre onglet a changé le choix : on relit le stockage et on aligne PostHog
- * (démarrage si accepté, arrêt si refusé ou effacé).
+ * Aligne PostHog et Limova sur un nouveau choix.
+ * - PostHog démarre ou s'arrête tout de suite.
+ * - Limova se charge par son composant (qui lit le store). Si l'accord est
+ *   retiré alors qu'il était chargé, on recharge la page : l'iframe et le
+ *   bouton injectés par le script ne se retirent pas autrement.
+ */
+function applyChoices(
+  previous: ConsentChoices | null,
+  next: ConsentChoices | null,
+) {
+  if (mayLoadAnalytics(next)) startAnalytics();
+  else stopAnalytics();
+
+  if (mayLoadAssistant(previous) && !mayLoadAssistant(next)) {
+    window.location.reload();
+  }
+}
+
+/**
+ * Un autre onglet a changé le choix : on relit le stockage et on aligne les
+ * services tiers de cet onglet.
  */
 function onStorage(event: StorageEvent) {
   if (event.key !== null && event.key !== CONSENT_KEY) return;
-  const previous = state?.choice ?? null;
-  const choice = readConsent(browserStorage());
-  emit({ ready: true, choice, reopened: false });
-  if (choice === "accepted") startAnalytics();
-  else if (previous === "accepted") stopAnalytics();
+  const previous = state?.choices ?? null;
+  const choices = readConsent(browserStorage());
+  emit({ ready: true, choices, reopened: false });
+  applyChoices(previous, choices);
 }
 
 export function subscribe(listener: () => void): () => void {
@@ -72,15 +99,18 @@ export function subscribe(listener: () => void): () => void {
     listeners.delete(listener);
     if (listeners.size === 0 && typeof window !== "undefined") {
       window.removeEventListener("storage", onStorage);
+      // Plus personne n'écoute : la prochaine lecture relira le stockage, pour ne
+      // pas réutiliser un choix périmé (changé dans un autre onglet entre-temps).
+      state = null;
     }
   };
 }
 
-export function choose(choice: ConsentChoice): void {
-  writeConsent(browserStorage(), choice);
-  if (choice === "accepted") startAnalytics();
-  else stopAnalytics();
-  emit({ ready: true, choice, reopened: false });
+export function choose(choices: ConsentChoices): void {
+  const previous = getSnapshot().choices;
+  writeConsent(browserStorage(), choices);
+  emit({ ready: true, choices, reopened: false });
+  applyChoices(previous, choices);
 }
 
 export function reopenPreferences(): void {
