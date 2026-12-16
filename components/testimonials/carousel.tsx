@@ -95,18 +95,18 @@ export function TestimonialsCarousel<T>({
     >
       <div className="relative overflow-hidden rounded-[28px]">
         <MotionConfig reducedMotion="user">
-        <AnimatePresence mode="wait" custom={direction}>
-          <motion.div
-            key={key}
-            custom={direction}
-            initial={{ opacity: 0, x: direction * 60 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -direction * 60 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {renderItem(current, index)}
-          </motion.div>
-        </AnimatePresence>
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={key}
+              custom={direction}
+              initial={{ opacity: 0, x: direction * 60 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -direction * 60 }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {renderItem(current, index)}
+            </motion.div>
+          </AnimatePresence>
         </MotionConfig>
       </div>
 
@@ -154,12 +154,12 @@ export function TestimonialsCarousel<T>({
             </div>
             <span
               aria-live="polite"
-              className="ml-3 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"
+              className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"
             >
               {String(index + 1).padStart(2, "0")} /{" "}
               {String(count).padStart(2, "0")}
             </span>
-            {!reducedMotion && autoplayDelay > 0 && (
+            {autoplayDelay > 0 && (
               <button
                 type="button"
                 onClick={() => setUserPaused((p) => !p)}
@@ -168,7 +168,7 @@ export function TestimonialsCarousel<T>({
                     ? "Reprendre le défilement automatique des témoignages"
                     : "Mettre en pause le défilement automatique des témoignages"
                 }
-                className="inline-flex size-8 items-center justify-center rounded-full border border-[var(--rule)] bg-cream/95 transition-colors hover:border-bordeaux hover:bg-bordeaux hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux"
+                className="inline-flex size-8 items-center justify-center rounded-full border border-[var(--rule)] bg-cream/95 transition-colors motion-reduce:hidden hover:border-bordeaux hover:bg-bordeaux hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux"
               >
                 {userPaused ? (
                   <Play className="size-3.5" strokeWidth={1.5} aria-hidden />
