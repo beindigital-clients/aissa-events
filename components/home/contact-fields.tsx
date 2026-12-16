@@ -46,6 +46,12 @@ export function useFocusAfterSubmit({
   successRef: RefObject<HTMLElement | null>;
 }) {
   useEffect(() => {
+    // Un envoi lent (e-mail, CRM) peut finir quand le visiteur est déjà ailleurs :
+    // on ne reprend le focus que s'il est libre (body) ou encore dans le formulaire.
+    const active = document.activeElement;
+    const focusIsFree =
+      !active || active === document.body || Boolean(formRef.current?.contains(active));
+    if (!focusIsFree) return;
     if (isSuccess) {
       successRef.current?.focus();
     } else if (hasFieldErrors) {
@@ -65,7 +71,7 @@ type InputMode =
   | "none";
 
 const inputClass =
-  "w-full border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-none aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]";
+  "w-full scroll-mt-28 border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-hidden aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]";
 
 export function FieldLabel({
   children,
@@ -214,7 +220,7 @@ export function SelectField({
         defaultValue={defaultValue ?? ""}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="w-full appearance-none border-b border-ink bg-transparent py-3 pr-8 font-sans text-[15px] text-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-none aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]"
+        className="w-full scroll-mt-28 appearance-none border-b border-ink bg-transparent py-3 pr-8 font-sans text-[15px] text-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-hidden aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%232C1F33' stroke-width='1' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E\")",

@@ -92,7 +92,7 @@ function CollapsibleVariant({
           <AccordionPrimitive.Root className="overflow-hidden rounded-[24px] border border-[var(--rule)] bg-cream">
             <AccordionPrimitive.Item value="comparison">
               <AccordionPrimitive.Header className="flex">
-                <AccordionPrimitive.Trigger className="group/trigger flex w-full items-center justify-between gap-6 px-7 py-6 text-left transition-colors hover:bg-cream-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-bordeaux sm:px-9">
+                <AccordionPrimitive.Trigger className="group/trigger flex w-full items-center justify-between gap-6 px-7 py-6 text-left transition-colors hover:bg-cream-soft focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-bordeaux sm:px-9">
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-bordeaux">
                       — Comparatif détaillé
