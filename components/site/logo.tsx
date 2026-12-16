@@ -38,6 +38,9 @@ export function Logo({
       >
         Aïssa Events
       </span>
+      {/* Espace entre les deux lignes : sans lui le texte visible se lit « EventsThe »
+          (WCAG 2.5.3). Sans effet visuel : le conteneur est un flex. */}
+      {tagline && " "}
       {tagline && (
         <span
           className={cn(

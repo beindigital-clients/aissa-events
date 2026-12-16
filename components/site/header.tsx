@@ -68,7 +68,9 @@ export function SiteHeader({ settings }: { settings: SiteSettingsQueryResult }) 
       <div className="mx-auto flex max-w-[1440px] items-center justify-between px-6 sm:px-14">
         <Link
           href="/"
-          aria-label={`${settings?.siteName ?? "Aïssa Events"} — accueil`}
+          // Le nom doit contenir le texte du logo tel que le lit axe (WCAG 2.5.3), soit le
+          // libellé que `Logo` porte lui-même : « Aïssa Events — The Perfect Timing ».
+          aria-label="Aïssa Events — The Perfect Timing, accueil"
           className="rounded-sm transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
         >
           <Logo tone="gold" className="text-[11px] sm:text-[13px]" />

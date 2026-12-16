@@ -236,3 +236,16 @@ body {
     transform: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * Mouvement réduit (PERF-014, WCAG 2.3.3)
+ *
+ * Les pastilles `animate-pulse` (eyebrows, appels à l'action collants) sont
+ * décoratives : elles s'arrêtent pour les visiteurs qui demandent moins de
+ * mouvement. Le marquee et le carrousel le gèrent dans leur composant.
+ * ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+}
