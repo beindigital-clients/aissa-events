@@ -1,30 +1,24 @@
-import posthog from "posthog-js";
+import { clearAnalyticsTraces, startAnalytics } from "@/lib/analytics";
+import { browserStorage, mayLoadAnalytics, readConsent } from "@/lib/consent";
 
 /**
- * Initialisation PostHog côté client.
+ * Point d'entrée client (Next.js 15.3+/16).
  *
- * En Next.js 15.3+/16, `instrumentation-client.ts` est le point d'init
- * recommandé (à NE PAS combiner avec un PostHogProvider).
+ * PostHog ne démarre qu'après consentement : un visiteur qui n'a rien choisi,
+ * ou qui a refusé, ne télécharge pas le script et n'envoie aucune requête vers
+ * `/ingest`. Le premier « Accepter » démarre PostHog depuis le bandeau
+ * (`components/site/consent-banner.tsx`) ; ce fichier ne couvre que les
+ * visiteurs qui ont déjà accepté lors d'une visite précédente.
  *
- * - Les **pages vues** et l'**autocapture** (clics, formulaires) sont activés
- *   par défaut → le « nombre de visites » et le trafic sont trackés
- *   automatiquement, sans code supplémentaire.
- * - Ingestion via le **reverse-proxy `/ingest`** (rewrites dans next.config) :
- *   tout passe en same-origin → compatible avec la CSP stricte du site et
- *   résistant aux bloqueurs de pub.
+ * Les **pages vues** et l'**autocapture** (clics, formulaires) restent activées
+ * une fois le consentement donné. L'ingestion passe par le reverse-proxy
+ * `/ingest` (rewrites dans next.config), compatible avec la CSP du site.
  *
- * Garde `if (key)` : tant que `NEXT_PUBLIC_POSTHOG_KEY` n'est pas défini
- * (avant que le projet PostHog « Aïssa Events » soit créé), PostHog ne
- * s'initialise pas — aucun crash, aucun événement parasite.
+ * Garde : tant que `NEXT_PUBLIC_POSTHOG_KEY` n'est pas défini, rien ne démarre.
  */
-const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-
-if (key) {
-  posthog.init(key, {
-    api_host: "/ingest",
-    ui_host: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST ?? "https://us.posthog.com",
-    defaults: "2026-01-30",
-    capture_exceptions: true, // Error Tracking (exceptions non gérées)
-    debug: process.env.NODE_ENV === "development",
-  });
+if (mayLoadAnalytics(readConsent(browserStorage()))) {
+  startAnalytics();
+} else {
+  // Choix refusé, absent ou expiré : on efface ce qu'un accord passé a laissé.
+  clearAnalyticsTraces();
 }
