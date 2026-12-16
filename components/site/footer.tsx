@@ -14,6 +14,13 @@ type FooterColumn = {
   links: { label: string; href: string; external: boolean }[];
 };
 
+/**
+ * Le pied de page s'affiche sur toutes les pages : une ancre « #testimonials »
+ * y serait relative à la page courante et morte partout sauf sur l'accueil
+ * (INT-007). On la ramène à l'accueil, où vivent les sections qu'elle vise.
+ */
+const footerHref = (href: string) => (href.startsWith("#") ? `/${href}` : href);
+
 function buildFooterColumns(settings: SiteSettingsQueryResult): FooterColumn[] {
   const columns = settings?.footerColumns;
   if (!columns?.length) return [];
@@ -28,7 +35,7 @@ function buildFooterColumns(settings: SiteSettingsQueryResult): FooterColumn[] {
             if (!link?.label || !resolved) return null;
             return {
               label: link.label,
-              href: resolved.href,
+              href: footerHref(resolved.href),
               external: resolved.external,
             };
           })
@@ -48,7 +55,7 @@ function buildLegalLinks(settings: SiteSettingsQueryResult) {
       if (!link?.label || !resolved) return null;
       return {
         label: link.label,
-        href: resolved.href,
+        href: footerHref(resolved.href),
         external: resolved.external,
       };
     })
