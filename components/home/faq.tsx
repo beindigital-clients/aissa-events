@@ -61,7 +61,7 @@ export function Faq({ data }: { data?: FaqData }) {
                 className="border-b border-[var(--rule)] last:border-b-0"
               >
                 <AccordionPrimitive.Header className="flex">
-                  <AccordionPrimitive.Trigger className="group/trigger flex w-full items-start justify-between gap-6 px-8 py-6 text-left transition-colors hover:bg-cream-soft focus:outline-none sm:px-10 sm:py-7">
+                  <AccordionPrimitive.Trigger className="group/trigger flex w-full items-start justify-between gap-6 px-8 py-6 text-left transition-colors hover:bg-cream-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-bordeaux sm:px-10 sm:py-7">
                     <span
                       className="font-serif text-[19px] leading-[1.35] tracking-[-0.01em] text-ink sm:text-[22px]"
                       style={{ fontWeight: 400 }}
