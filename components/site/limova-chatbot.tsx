@@ -47,7 +47,7 @@ export function LimovaChatbot() {
       id="limova-chatbot-loader"
       src={LIMOVA_SRC}
       data-connection-id={LIMOVA_CONNECTION_ID}
-      strategy="afterInteractive"
+      strategy="lazyOnload"
     />
   );
 }

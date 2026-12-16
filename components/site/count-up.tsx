@@ -49,6 +49,7 @@ export function CountUp({ value, duration = 1.6, delay = 0, className }: Props) 
 
   return (
     <Counter
+      key={target}
       ref={ref}
       target={target}
       duration={duration}
