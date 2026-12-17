@@ -22,6 +22,8 @@ import {
 } from "./contact-defaults";
 import type { HomePageQueryResult } from "@/sanity.types";
 
+const submitWithFallback = withSubmitFallback(submitContactForm);
+
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
 
 const PREFIX = "contact";
@@ -30,11 +32,9 @@ const PREFIX = "contact";
  * Formulaire destiné aux particuliers (mariage, anniversaire, baptême, henné…).
  * Circuit inchangé : `submitContactForm` → email Resend + contact HubSpot.
  */
-const submit = withSubmitFallback(submitContactForm);
-
 export function ParticulierContactForm({ data }: { data?: ContactData }) {
   const [state, formAction, pending] = useActionState<ContactFormState, FormData>(
-    submit,
+    submitWithFallback,
     INITIAL_CONTACT_STATE,
   );
 

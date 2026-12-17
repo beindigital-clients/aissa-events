@@ -18,17 +18,17 @@ import {
 } from "@/components/home/contact-fields";
 import type { EvenementPageQueryResult } from "@/sanity.types";
 
+const submitWithFallback = withSubmitFallback(submitBusinessForm);
+
 type QualifData = NonNullable<EvenementPageQueryResult>["qualificationForm"];
 
 /** Renvoie la valeur Sanity si présente, sinon le texte de secours. */
 const t = (v: string | null | undefined, fallback: string) =>
   (v && v.trim()) || fallback;
 
-const submit = withSubmitFallback(submitBusinessForm);
-
 export function QualificationForm({ data }: { data?: QualifData }) {
   const [state, formAction, pending] = useActionState<BusinessLeadState, FormData>(
-    submit,
+    submitWithFallback,
     INITIAL_BUSINESS_STATE,
   );
   // Préremplissage : quand on arrive depuis une carte pack (lien ?pack=…),

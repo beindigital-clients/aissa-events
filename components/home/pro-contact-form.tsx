@@ -22,6 +22,8 @@ import {
 } from "./contact-defaults";
 import type { HomePageQueryResult } from "@/sanity.types";
 
+const submitWithFallback = withSubmitFallback(submitBusinessForm);
+
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
 
 const PREFIX = "pro";
@@ -57,11 +59,9 @@ const DEFAULT_BUDGET_RANGES = [
  * champs avancés (secteur, fonction, prestations, objectif…) restent sur
  * `/entreprises#devis`, accessible via le lien sous le bouton.
  */
-const submit = withSubmitFallback(submitBusinessForm);
-
 export function ProContactForm({ data }: { data?: ContactData }) {
   const [state, formAction, pending] = useActionState<BusinessLeadState, FormData>(
-    submit,
+    submitWithFallback,
     INITIAL_BUSINESS_STATE,
   );
 
