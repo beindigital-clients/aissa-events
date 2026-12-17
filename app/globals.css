@@ -209,6 +209,65 @@ body {
 }
 
 /* ------------------------------------------------------------------ *
+ * Entrée des heros (PERF-001)
+ *
+ * Animations CSS lancées dès le premier rendu, sans attendre l'hydratation :
+ * le texte du hero est donc dans la page (et mesuré par le LCP) tout de suite,
+ * au lieu de rester à `opacity: 0` jusqu'au chargement du JavaScript.
+ * Le décalage de chaque élément se règle avec `--rise-delay` / `--word-delay`.
+ * ------------------------------------------------------------------ */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-word {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.hero-rise {
+  animation: hero-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--rise-delay, 0s) both;
+}
+
+.hero-scale-in {
+  animation: hero-scale-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--rise-delay, 0s) both;
+}
+
+.hero-word {
+  animation: hero-word 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--word-delay, 0s) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise,
+  .hero-scale-in,
+  .hero-word {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
  * Rendu sans JavaScript / à l'impression (export PDF)
  *
  * Les animations d'apparition (Motion) posent `opacity: 0` sur le HTML

@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { MotionConfig, motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { Eyebrow } from "@/components/home/eyebrow";
 import { resolveCta } from "@/lib/sanity/cta";
@@ -42,19 +41,12 @@ const FALLBACK_CTAS = [
   },
 ];
 
-const stagger = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
-};
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 32 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 1, ease: [0.16, 1, 0.3, 1] as const },
-  },
-};
+/**
+ * Entrée du hero : animations CSS (`.hero-rise`, cf. globals.css) lancées dès le
+ * premier rendu, sans attendre l'hydratation (PERF-001). `delay` en secondes.
+ */
+const rise = (delay: number) =>
+  ({ "--rise-delay": `${delay}s` }) as React.CSSProperties;
 
 export function MariageHero({ data }: { data?: HeroData }) {
   if (data?.enabled === false) return null;
@@ -74,14 +66,11 @@ export function MariageHero({ data }: { data?: HeroData }) {
   const imageAlt = data?.image?.alt || "";
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <section className="relative pt-24 pb-24 sm:pt-28 sm:pb-28">
         <div className="mx-auto max-w-[1440px] px-6 sm:px-14">
-          <motion.nav
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.7, ease: "easeOut" }}
-            className="mb-8 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"
+          <nav
+            className="hero-rise mb-8 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"
             aria-label="Fil d'Ariane"
           >
             <Link href="/" className="transition-colors hover:text-bordeaux">
@@ -89,19 +78,14 @@ export function MariageHero({ data }: { data?: HeroData }) {
             </Link>
             <span className="mx-3">/</span>
             Mariages & Cérémonies
-          </motion.nav>
+          </nav>
 
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            variants={stagger}
-            className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20"
-          >
+          <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
             <div>
               {eyebrow && (
-                <motion.div variants={fadeUp} className="mb-8">
+                <div className="hero-rise mb-8" style={rise(0)}>
                   <Eyebrow>{eyebrow}</Eyebrow>
-                </motion.div>
+                </div>
               )}
 
               <h1
@@ -111,23 +95,24 @@ export function MariageHero({ data }: { data?: HeroData }) {
                 <KineticTitle
                   text={title}
                   italicClassName="font-normal italic text-bordeaux"
+                  delay={0.05}
+                  stagger={0.05}
                 />
               </h1>
 
               {subtitle && (
-                <motion.p
-                  variants={fadeUp}
-                  className="mt-9 max-w-[480px] font-serif text-[20px] italic leading-[1.5] text-ink-soft sm:text-[22px]"
-                  style={{ fontWeight: 300 }}
+                <p
+                  className="hero-rise mt-9 max-w-[480px] font-serif text-[20px] italic leading-[1.5] text-ink-soft sm:text-[22px]"
+                  style={{ ...rise(0.1), fontWeight: 300 }}
                 >
                   {subtitle}
-                </motion.p>
+                </p>
               )}
 
               {ctas.length > 0 && (
-                <motion.div
-                  variants={fadeUp}
-                  className="mt-10 flex flex-wrap items-center gap-4"
+                <div
+                  className="hero-rise mt-10 flex flex-wrap items-center gap-4"
+                  style={rise(0.15)}
                 >
                   {ctas.map((cta, i) => {
                     const isPrimary =
@@ -172,12 +157,12 @@ export function MariageHero({ data }: { data?: HeroData }) {
                       </Magnetic>
                     );
                   })}
-                </motion.div>
+                </div>
               )}
 
-              <motion.dl
-                variants={fadeUp}
-                className="mt-14 grid max-w-[520px] grid-cols-1 gap-6 border-t border-[var(--rule)] pt-7 sm:grid-cols-3"
+              <dl
+                className="hero-rise mt-14 grid max-w-[520px] grid-cols-1 gap-6 border-t border-[var(--rule)] pt-7 sm:grid-cols-3"
+                style={rise(0.2)}
               >
                 {FALLBACK_STATS.map((s) => (
                   <div key={s.value}>
@@ -192,14 +177,12 @@ export function MariageHero({ data }: { data?: HeroData }) {
                     </dd>
                   </div>
                 ))}
-              </motion.dl>
+              </dl>
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1.2, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="relative aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-cream-soft shadow-[0_30px_80px_rgba(44,31,51,0.15)]"
+            <div
+              className="hero-scale-in relative aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-cream-soft shadow-[0_30px_80px_rgba(44,31,51,0.15)]"
+              style={rise(0.1)}
             >
               <Parallax className="absolute inset-0" speed={0.08} zoom={0.04}>
                 {imageUrl ? (
@@ -225,10 +208,10 @@ export function MariageHero({ data }: { data?: HeroData }) {
                 )}
               </Parallax>
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-ink/30" />
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
       </section>
-    </MotionConfig>
+    </>
   );
 }
