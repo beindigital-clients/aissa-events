@@ -16,7 +16,14 @@ type HeroData = NonNullable<RealisationsPageQueryResult>["hero"];
 const rise = (delay: number) =>
   ({ "--rise-delay": `${delay}s` }) as React.CSSProperties;
 
-export function RealisationsHero({ data }: { data?: HeroData }) {
+export function RealisationsHero({
+  data,
+  hasCaseStudies = true,
+}: {
+  data?: HeroData;
+  /** Faux quand la section « études de cas » n'est pas affichée : le lien vers `#etudes-de-cas` serait mort (INT-009). */
+  hasCaseStudies?: boolean;
+}) {
   if (data?.enabled === false) return null;
   if (!data?.title) return null;
 
@@ -109,13 +116,17 @@ export function RealisationsHero({ data }: { data?: HeroData }) {
                 >
                   Parcourir la galerie ↓
                 </a>
-                <span className="text-muted-ink/40">·</span>
-                <a
-                  href="#etudes-de-cas"
-                  className="font-mono text-[11px] uppercase tracking-[0.22em] text-bordeaux underline-offset-4 hover:underline"
-                >
-                  Lire les études de cas ↓
-                </a>
+                {hasCaseStudies && (
+                  <>
+                    <span className="text-muted-ink/40">·</span>
+                    <a
+                      href="#etudes-de-cas"
+                      className="font-mono text-[11px] uppercase tracking-[0.22em] text-bordeaux underline-offset-4 hover:underline"
+                    >
+                      Lire les études de cas ↓
+                    </a>
+                  </>
+                )}
               </div>
             )}
           </div>

@@ -54,8 +54,11 @@ export default async function EspaceEmerainvillePage() {
       <EspaceIntro data={data?.intro} />
       <EspaceGallery data={data?.gallery} />
       <EspaceOccasions data={data?.occasions} />
-      <PackCelebration data={data?.packs} />
-      <PackFiesta data={data?.packsFiesta} />
+      {/* Cible du bouton « Voir les packs » du hero (ancre Sanity `packs`, INT-008). */}
+      <div id="packs">
+        <PackCelebration data={data?.packs} />
+        <PackFiesta data={data?.packsFiesta} />
+      </div>
       <NotYetDecided data={data?.notYetDecided} />
       <ALaCarte data={data?.alacarte} />
       <LocationOnly data={data?.locationOnly} />
