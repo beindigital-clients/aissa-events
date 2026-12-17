@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  animate,
-  useInView,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotion,
-} from "motion/react";
+import { animate, useInView, useReducedMotion } from "motion/react";
 
 type Props = {
   /** Texte source qui contient (au moins) un nombre — ex. "Dès 1 250 €",
@@ -55,6 +49,7 @@ export function CountUp({ value, duration = 1.6, delay = 0, className }: Props) 
 
   return (
     <Counter
+      key={target}
       ref={ref}
       target={target}
       duration={duration}
@@ -89,25 +84,26 @@ function Counter({
   after: string;
   className?: string;
 }) {
-  const motionValue = useMotionValue(reduced || inView ? target : 0);
-  const [display, setDisplay] = useState<string>(
-    reduced ? FR_NUMBER_FORMAT.format(target) : "0",
-  );
-
-  useMotionValueEvent(motionValue, "change", (v) => {
-    setDisplay(FR_NUMBER_FORMAT.format(Math.round(v)));
-  });
+  const final = FR_NUMBER_FORMAT.format(target);
+  // Le HTML serveur (robots, visiteurs sans JavaScript) porte la vraie valeur :
+  // l'animation est un plus ajouté après l'hydratation, jamais la source du nombre.
+  const [display, setDisplay] = useState<string>(final);
 
   useEffect(() => {
-    if (reduced) return;
-    if (!inView) return;
-    const controls = animate(motionValue, target, {
+    if (reduced || !inView) return;
+    const controls = animate(0, target, {
       duration,
       delay,
       ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => setDisplay(FR_NUMBER_FORMAT.format(Math.round(v))),
+      onComplete: () => setDisplay(final),
     });
-    return () => controls.stop();
-  }, [inView, reduced, target, duration, delay, motionValue]);
+    return () => {
+      controls.stop();
+      // Une animation interrompue ne laisse jamais un nombre partiel affiché.
+      setDisplay(final);
+    };
+  }, [inView, reduced, target, duration, delay, final]);
 
   return (
     <span ref={ref} className={className}>
