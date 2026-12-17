@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PHONE_INVALID_MESSAGE, isPhoneLike } from "./phone";
 
 /**
  * Schema de validation du formulaire de contact.
@@ -28,6 +29,7 @@ export const ContactFormSchema = z.object({
     .string()
     .trim()
     .max(40, "Téléphone trop long")
+    .refine((value) => value === "" || value.length > 40 || isPhoneLike(value), PHONE_INVALID_MESSAGE)
     .optional()
     .or(z.literal("")),
   eventType: z

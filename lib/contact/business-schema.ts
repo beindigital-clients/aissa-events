@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PHONE_INVALID_MESSAGE, isPhoneLike } from "./phone";
 
 /**
  * Schéma de validation du formulaire de qualification B2B (page Entreprises).
@@ -24,7 +25,12 @@ export const BusinessLeadSchema = z.object({
     .min(1, "Email requis")
     .max(160, "Email trop long")
     .email("Email invalide"),
-  phone: z.string().trim().min(1, "Téléphone requis").max(40, "Numéro trop long"),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Téléphone requis")
+    .max(40, "Numéro trop long")
+    .refine((value) => value === "" || value.length > 40 || isPhoneLike(value), PHONE_INVALID_MESSAGE),
 
   // — Événement (type / effectif / période obligatoires) —
   eventType: z.string().trim().min(1, "Type d'événement requis").max(120),
