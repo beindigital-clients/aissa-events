@@ -6,8 +6,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 
 type Props<T> = {
   items: T[];
@@ -27,10 +27,11 @@ type Props<T> = {
  *
  * Comportement :
  *  - 1 item visible à la fois (slide horizontal AnimatePresence)
- *  - Auto-advance, pause au hover et au focus clavier (a11y)
+ *  - Auto-advance, pause au hover et au focus clavier, et bouton pause/lecture
+ *    (WCAG 2.2.2 : un défilement automatique doit pouvoir être arrêté)
  *  - Flèches gauche/droite, dots, compteur live
  *  - 0 ou 1 item : pas de contrôles, affichage statique
- *  - Respecte `prefers-reduced-motion` (motion/react)
+ *  - `prefers-reduced-motion` : plus de défilement automatique, transitions sans déplacement
  */
 export function TestimonialsCarousel<T>({
   items,
@@ -43,6 +44,9 @@ export function TestimonialsCarousel<T>({
   const [rawIndex, setIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [isPaused, setIsPaused] = useState(false);
+  // Pause demandée par le visiteur avec le bouton (distincte de la pause au survol).
+  const [userPaused, setUserPaused] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   const count = items.length;
   const hasMultiple = count > 1;
@@ -64,13 +68,13 @@ export function TestimonialsCarousel<T>({
   const prev = useCallback(() => goTo(index - 1, -1), [goTo, index]);
 
   useEffect(() => {
-    if (!hasMultiple || isPaused || autoplayDelay <= 0) return;
+    if (!hasMultiple || isPaused || userPaused || reducedMotion || autoplayDelay <= 0) return;
     const id = setInterval(() => {
       setDirection(1);
       setIndex((i) => (i + 1) % count);
     }, autoplayDelay);
     return () => clearInterval(id);
-  }, [count, hasMultiple, isPaused, autoplayDelay]);
+  }, [count, hasMultiple, isPaused, userPaused, reducedMotion, autoplayDelay]);
 
   if (count === 0) return null;
 
@@ -90,18 +94,20 @@ export function TestimonialsCarousel<T>({
       aria-label={ariaLabel}
     >
       <div className="relative overflow-hidden rounded-[28px]">
-        <AnimatePresence mode="wait" custom={direction}>
-          <motion.div
-            key={key}
-            custom={direction}
-            initial={{ opacity: 0, x: direction * 60 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -direction * 60 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {renderItem(current, index)}
-          </motion.div>
-        </AnimatePresence>
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={key}
+              custom={direction}
+              initial={{ opacity: 0, x: direction * 60 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -direction * 60 }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {renderItem(current, index)}
+            </motion.div>
+          </AnimatePresence>
+        </MotionConfig>
       </div>
 
       {hasMultiple && (
@@ -123,8 +129,8 @@ export function TestimonialsCarousel<T>({
             <ChevronRight className="size-5" strokeWidth={1.5} />
           </button>
 
-          <div className="mt-7 flex items-center justify-center gap-4">
-            <div className="flex gap-2">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <div className="flex">
               {items.map((_, i) => (
                 <button
                   key={i}
@@ -132,21 +138,45 @@ export function TestimonialsCarousel<T>({
                   onClick={() => goTo(i, i > index ? 1 : -1)}
                   aria-label={`Aller au témoignage ${i + 1}`}
                   aria-current={i === index}
-                  className={`size-2 rounded-full transition-all duration-300 ${
-                    i === index
-                      ? "w-8 bg-bordeaux"
-                      : "bg-bordeaux/25 hover:bg-bordeaux/50"
-                  }`}
-                />
+                  // Zone cliquable de 24 px minimum (WCAG 2.5.8) ; le point reste de 8 px.
+                  className="group flex h-6 min-w-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux"
+                >
+                  <span
+                    aria-hidden
+                    className={`block h-2 rounded-full transition-all duration-300 ${
+                      i === index
+                        ? "w-8 bg-bordeaux"
+                        : "w-2 bg-bordeaux/25 group-hover:bg-bordeaux/50"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
             <span
               aria-live="polite"
-              className="ml-3 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"
+              className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"
             >
               {String(index + 1).padStart(2, "0")} /{" "}
               {String(count).padStart(2, "0")}
             </span>
+            {autoplayDelay > 0 && (
+              <button
+                type="button"
+                onClick={() => setUserPaused((p) => !p)}
+                aria-label={
+                  userPaused
+                    ? "Reprendre le défilement automatique des témoignages"
+                    : "Mettre en pause le défilement automatique des témoignages"
+                }
+                className="inline-flex size-8 items-center justify-center rounded-full border border-[var(--rule)] bg-cream/95 transition-colors motion-reduce:hidden hover:border-bordeaux hover:bg-bordeaux hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux"
+              >
+                {userPaused ? (
+                  <Play className="size-3.5" strokeWidth={1.5} aria-hidden />
+                ) : (
+                  <Pause className="size-3.5" strokeWidth={1.5} aria-hidden />
+                )}
+              </button>
+            )}
           </div>
 
           <div className="mt-2 flex justify-center gap-3 lg:hidden">

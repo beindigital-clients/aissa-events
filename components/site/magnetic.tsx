@@ -10,9 +10,9 @@ import {
   AnimatePresence,
   motion,
   useMotionValue,
-  useReducedMotion,
   useSpring,
 } from "motion/react";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 type Props = {
   children: ReactNode;
@@ -47,19 +47,17 @@ export function Magnetic({
   const y = useMotionValue(0);
   const xs = useSpring(x, { stiffness: 240, damping: 22, mass: 0.5 });
   const ys = useSpring(y, { stiffness: 240, damping: 22, mass: 0.5 });
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
 
   const [ripples, setRipples] = useState<
     Array<{ id: number; x: number; y: number; size: number }>
   >([]);
 
-  if (reduced) {
-    return <span className={className}>{children}</span>;
-  }
-
+  // Le balisage ne dépend pas de la préférence (hydratation, cf. le hook) : sous
+  // « moins de mouvement » les gestionnaires deviennent simplement inactifs.
   const handleMove = (e: ReactMouseEvent<HTMLSpanElement>) => {
     const node = ref.current;
-    if (!node) return;
+    if (reduced || !node) return;
     const rect = node.getBoundingClientRect();
     const dx = e.clientX - (rect.left + rect.width / 2);
     const dy = e.clientY - (rect.top + rect.height / 2);
@@ -73,7 +71,7 @@ export function Magnetic({
   };
 
   const handleClick = (e: ReactMouseEvent<HTMLSpanElement>) => {
-    if (!ripple) return;
+    if (reduced || !ripple) return;
     const node = ref.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
