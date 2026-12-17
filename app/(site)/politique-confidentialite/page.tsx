@@ -29,6 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
     seo: data?.seo ?? null,
     fallbackTitle: `${data?.title ?? FALLBACK_TITLE} — Aïssa Events`,
+    fallbackDescription:
+      "Politique de confidentialité du site d'Aïssa Events : quelles données personnelles sont collectées, pourquoi, et comment exercer vos droits.",
     pathname: PATH,
   });
 }

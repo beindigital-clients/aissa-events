@@ -29,6 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
     seo: data?.seo ?? null,
     fallbackTitle: `${data?.title ?? FALLBACK_TITLE} — Aïssa Events`,
+    fallbackDescription:
+      "Mentions légales du site d'Aïssa Events, agence événementielle à Émerainville (Seine-et-Marne) : éditeur, hébergeur et propriété intellectuelle.",
     pathname: PATH,
   });
 }

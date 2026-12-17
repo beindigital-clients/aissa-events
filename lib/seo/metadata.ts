@@ -4,19 +4,32 @@ import { urlForImageString } from "@/lib/sanity/image";
 import type { Seo } from "@/sanity.types";
 
 /**
- * Fallback Open Graph image — non utilisée par défaut sur les pages du
- * segment `(site)` qui héritent automatiquement de `app/(site)/opengraph-image.tsx`
- * (PNG 1200×630 généré côté serveur, compatible LinkedIn/Twitter/Slack).
+ * Image Open Graph par défaut : PNG 1200×630 servi par `app/og/default/route.tsx`
+ * (compatible LinkedIn / Twitter / Slack). `buildMetadata` la référence quand ni
+ * Sanity ni la page ne fournissent d'image.
  *
- * Toujours exposée pour les pages qui veulent fournir un fallback explicite
- * (ex: articles blog avec image de hero, réalisations).
+ * Elle doit être ajoutée explicitement : le bloc `openGraph` d'une page remplace
+ * celui du segment parent, donc une image fichier (`opengraph-image.tsx`) du
+ * segment `(site)` ne serait plus annoncée sur les pages internes.
  */
 export const DEFAULT_OG_IMAGE = {
-  url: "/aissa-events-logo.svg",
+  url: "/og/default",
   width: 1200,
   height: 630,
   alt: "Aïssa Events — Wedding planner & agence événementielle à Émerainville",
 };
+
+/**
+ * Vrai si le titre nomme déjà la marque, quelle que soit la saisie dans Sanity :
+ * casse, tréma absent ou tréma décomposé (NFD).
+ */
+function namesBrand(title: string): boolean {
+  const plain = title
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+  return plain.includes("aissa events");
+}
 
 type FallbackImage = {
   url: string;
@@ -51,9 +64,9 @@ export function buildMetadata({
 
   // 1. Image Sanity SEO si dispo
   // 2. Sinon image passée par la page (ex: hero d'un article)
-  // 3. Sinon : on laisse Next utiliser `app/(site)/opengraph-image.tsx`
-  //    (PNG 1200×630 auto-généré) en ne mettant PAS de `images` dans
-  //    la metadata — sinon notre `images` court-circuite la fichier-based image.
+  // 3. Sinon : image par défaut `/og/default` (PNG 1200×630). On ne peut pas
+  //    compter sur une image fichier du segment parent : l'`openGraph` de la
+  //    page la remplace (FON-010).
   const sanityOg =
     seo?.ogImage && (seo.ogImage as { asset?: unknown }).asset
       ? urlForImageString(
@@ -84,12 +97,19 @@ export function buildMetadata({
           height: fb.height ?? 630,
           alt: fb.alt ?? title ?? "Aïssa Events",
         }
-      : null;
+      : {
+          url: `${baseUrl}${DEFAULT_OG_IMAGE.url}`,
+          width: DEFAULT_OG_IMAGE.width,
+          height: DEFAULT_OG_IMAGE.height,
+          alt: title ?? DEFAULT_OG_IMAGE.alt,
+        };
 
-  const twitterImage = sanityOg ?? fbAbsoluteUrl;
+  const twitterImage = ogImageEntry.url;
 
   return {
-    title,
+    // Un titre qui nomme déjà la marque ne reçoit pas le suffixe du gabarit
+    // racine (« %s | Aïssa Events »), sinon la marque apparaît deux fois (FON-015).
+    title: title && namesBrand(title) ? { absolute: title } : title,
     description,
     alternates: url ? { canonical: url } : undefined,
     robots: seo?.noindex ? { index: false, follow: false } : undefined,
@@ -99,13 +119,13 @@ export function buildMetadata({
       type: "website",
       locale: "fr_FR",
       url,
-      ...(ogImageEntry ? { images: [ogImageEntry] } : {}),
+      images: [ogImageEntry],
     },
     twitter: {
       card: "summary_large_image",
       title: title ?? undefined,
       description: description ?? undefined,
-      ...(twitterImage ? { images: [twitterImage] } : {}),
+      images: [twitterImage],
     },
   };
 }
