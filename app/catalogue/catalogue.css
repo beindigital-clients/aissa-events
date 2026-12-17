@@ -9,11 +9,14 @@
   --card-soft: #fff9f2;
   --ink: #2c1f33;
   --ink-soft: #5f515f;
-  --muted: #8a7a6f;
+  --muted: #72655c;
   --plum: #2c1f33;
   --plum-deep: #24172b;
   --plum-card: #33223c;
   --gold: #b8924e;
+  /* Or foncé pour le TEXTE sur fond crème (4,5:1) ; --gold reste pour filets, bordures et fonds. */
+  --gold-text: #7f6333;
+  --gold-button: #896c37;
   --gold-soft: #d4b27a;
   --line: #e4d7cb;
   --rule: rgba(44, 31, 51, 0.18);
@@ -69,7 +72,7 @@
   color: var(--gold-soft);
 }
 .catalogue-toolbar button {
-  background: var(--gold);
+  background: var(--gold-button);
   border: 0;
   color: var(--cream-soft);
   padding: 8px 16px;
@@ -114,7 +117,7 @@
   font-size: 9pt;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text);
   font-weight: 500;
 }
 
@@ -153,7 +156,7 @@ p, li {
 
 .muted { color: var(--muted); }
 .ink-soft { color: var(--ink-soft); }
-.gold { color: var(--gold); }
+.gold { color: var(--gold-text); }
 .plum-bg { background: var(--plum); color: var(--cream-soft); }
 .gold-bg { background: var(--gold); color: var(--cream-soft); }
 
@@ -181,7 +184,7 @@ p, li {
   text-transform: uppercase;
   color: var(--muted);
 }
-.folio .num { color: var(--gold); font-weight: 500; }
+.folio .num { color: var(--gold-text); font-weight: 500; }
 .folio .brand { letter-spacing: 0.25em; }
 
 /* ---------- Page padding helpers ---------- */
@@ -253,7 +256,7 @@ p, li {
 }
 .cover .bottom .year sup {
   font-size: 14pt;
-  color: var(--gold);
+  color: var(--gold-text);
   margin-left: 4mm;
   letter-spacing: 0.3em;
   font-style: normal;
@@ -264,7 +267,7 @@ p, li {
   font-size: 9pt;
   letter-spacing: 0.5em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text);
 }
 
 /* ====================================================
@@ -306,7 +309,7 @@ p, li {
   font-family: var(--font-serif, "Fraunces", serif);
   font-style: italic;
   font-size: 18pt;
-  color: var(--gold);
+  color: var(--gold-text);
 }
 .toc-entry .label {
   font-size: 10.5pt;
@@ -318,7 +321,7 @@ p, li {
 .toc-entry .arrow {
   font-family: var(--font-serif, "Fraunces", serif);
   font-style: italic;
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 11pt;
 }
 
@@ -338,7 +341,7 @@ p, li {
 .section-cover .top-band .roman {
   font-family: var(--font-serif, "Fraunces", serif);
   font-style: italic;
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 13pt;
   letter-spacing: 0.15em;
 }
@@ -467,7 +470,7 @@ p, li {
   font-size: 7.5pt;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text);
   display: block;
   margin-bottom: 2mm;
 }
@@ -539,7 +542,7 @@ p, li {
   font-family: var(--font-sans, "Manrope", sans-serif);
   font-style: normal;
   font-weight: 500;
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 14pt;
   letter-spacing: 0.02em;
   margin-top: 2mm;
@@ -551,7 +554,7 @@ p, li {
 .packs-table thead th.featured .pack-tag,
 .packs-table thead th.featured .price { color: var(--gold-soft); }
 .packs-table .check {
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 12pt;
   font-weight: 500;
 }
@@ -640,7 +643,7 @@ p, li {
 .item .price {
   font-family: var(--font-serif, "Fraunces", serif);
   font-style: italic;
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 13pt;
   margin-top: 3mm;
   letter-spacing: 0.02em;
@@ -757,7 +760,7 @@ p, li {
 .step .n {
   font-family: var(--font-serif, "Fraunces", serif);
   font-style: italic;
-  color: var(--gold);
+  color: var(--gold-text);
   font-size: 22pt;
   display: block;
   margin-bottom: 2mm;
@@ -827,6 +830,7 @@ p, li {
   display: inline-block;
   margin-top: 4mm;
   border: 1px solid var(--gold);
+  /* Fond prune : l'or clair d'origine passe (5,4:1), l'or foncé du texte sur crème non. */
   color: var(--gold);
   padding: 3mm 6mm;
   font-family: var(--font-sans, "Manrope", sans-serif);
@@ -856,7 +860,7 @@ p, li {
   font-size: 7pt;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text);
   margin-top: 3mm;
 }
 
