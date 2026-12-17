@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowRight, Loader2 } from "lucide-react";
@@ -13,6 +13,7 @@ import {
 import {
   FieldValuesProvider,
   useFieldValue,
+  useFocusAfterSubmit,
 } from "@/components/home/contact-fields";
 import type { EvenementPageQueryResult } from "@/sanity.types";
 
@@ -30,6 +31,17 @@ export function QualificationForm({ data }: { data?: QualifData }) {
   // Préremplissage : quand on arrive depuis une carte pack (lien ?pack=…),
   // on capte le nom du pack pour le transmettre avec la demande.
   const pack = useSearchParams().get("pack") ?? "";
+
+  // Focus après envoi (INT-006). Les hooks restent avant le retour anticipé ci-dessous.
+  const formRef = useRef<HTMLFormElement>(null);
+  const successRef = useRef<HTMLDivElement>(null);
+  useFocusAfterSubmit({
+    state,
+    isSuccess: state.status === "success",
+    hasFieldErrors: state.status === "error" && Boolean(state.errors),
+    formRef,
+    successRef,
+  });
 
   if (data?.enabled === false) return null;
 
@@ -82,9 +94,11 @@ export function QualificationForm({ data }: { data?: QualifData }) {
         <div className="rounded-3xl border border-[var(--rule)] bg-cream-soft p-6 sm:p-10">
           {isSuccess ? (
             <div
+              ref={successRef}
+              tabIndex={-1}
               role="status"
               aria-live="polite"
-              className="rounded-2xl border border-[var(--rule)] bg-cream p-10 text-center"
+              className="rounded-2xl border border-[var(--rule)] bg-cream p-10 text-center outline-none"
             >
               <p className="mb-3 font-script text-[44px] text-bordeaux">
                 {t(data?.successTitle, "Merci !")}
@@ -97,7 +111,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
               </p>
             </div>
           ) : (
-            <form action={formAction} noValidate className="space-y-6">
+            <form ref={formRef} action={formAction} noValidate className="space-y-6">
               {/* Honeypot anti-bot */}
               <div
                 aria-hidden="true"
@@ -197,7 +211,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
 
               {/* Consentement */}
               <label htmlFor="biz-consent" className="flex items-start gap-3 text-[12px] leading-[1.55] text-ink-soft">
-                <input id="biz-consent" name="consent" type="checkbox" required defaultChecked={Boolean(state.values?.consent?.length)} className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux" />
+                <input id="biz-consent" name="consent" type="checkbox" required defaultChecked={Boolean(state.values?.consent?.length)} aria-invalid={Boolean(hasFieldErrors && state.errors?.consent?.[0]) || undefined} aria-describedby={hasFieldErrors && state.errors?.consent?.[0] ? "biz-consent-error" : undefined} className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux" />
                 <span>
                   {t(data?.consentText, "J'accepte que mes données soient utilisées pour répondre à ma demande.")}{" "}
                   <a href="/politique-confidentialite" className="underline underline-offset-2 hover:text-bordeaux">
@@ -207,7 +221,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
                 </span>
               </label>
               {hasFieldErrors && state.errors?.consent?.[0] && (
-                <p className="-mt-3 text-[12px] text-bordeaux">{state.errors.consent[0]}</p>
+                <p id="biz-consent-error" className="-mt-3 text-[12px] text-bordeaux">{state.errors.consent[0]}</p>
               )}
 
               <button
@@ -278,9 +292,14 @@ function TextField({
         inputMode={inputMode}
         defaultValue={defaultValue}
         aria-invalid={Boolean(error) || undefined}
-        className="w-full border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux"
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="w-full scroll-mt-28 border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-hidden aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]"
       />
-      {error && <p className="mt-1 text-[12px] text-bordeaux">{error}</p>}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-[12px] text-bordeaux">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -310,9 +329,14 @@ function TextArea({
         placeholder={placeholder}
         defaultValue={defaultValue}
         aria-invalid={Boolean(error) || undefined}
-        className="w-full resize-y border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux"
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="w-full scroll-mt-28 resize-y border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-hidden aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]"
       />
-      {error && <p className="mt-1 text-[12px] text-bordeaux">{error}</p>}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-[12px] text-bordeaux">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -344,7 +368,8 @@ function SelectField({
         required={required}
         defaultValue={defaultValue ?? ""}
         aria-invalid={Boolean(error) || undefined}
-        className="w-full appearance-none border-b border-ink bg-transparent py-3 pr-8 font-sans text-[15px] text-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux"
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="w-full scroll-mt-28 appearance-none border-b border-ink bg-transparent py-3 pr-8 font-sans text-[15px] text-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-hidden aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%232C1F33' stroke-width='1' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E\")",
@@ -359,7 +384,11 @@ function SelectField({
           <option key={o}>{o}</option>
         ))}
       </select>
-      {error && <p className="mt-1 text-[12px] text-bordeaux">{error}</p>}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-[12px] text-bordeaux">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

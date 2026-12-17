@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode, type RefObject } from "react";
 import type { SubmittedValues } from "@/lib/contact/form-data";
 
 /**
@@ -25,6 +25,41 @@ export function useFieldValue(name: string): string | undefined {
   return useContext(FieldValuesContext)?.[name]?.[0];
 }
 
+/**
+ * Gestion du focus après chaque envoi (INT-006) : sur erreur, le focus va sur le
+ * premier champ invalide (le message général, en haut du formulaire, peut être hors
+ * écran) ; sur succès, il va sur le message de confirmation. Sans cela le focus
+ * retombe sur `body` et un visiteur au clavier ou au lecteur d'écran est perdu.
+ * `state` change à chaque envoi, ce qui relance l'effet même pour une 2e erreur.
+ */
+export function useFocusAfterSubmit({
+  state,
+  isSuccess,
+  hasFieldErrors,
+  formRef,
+  successRef,
+}: {
+  state: unknown;
+  isSuccess: boolean;
+  hasFieldErrors: boolean;
+  formRef: RefObject<HTMLFormElement | null>;
+  successRef: RefObject<HTMLElement | null>;
+}) {
+  useEffect(() => {
+    // Un envoi lent (e-mail, CRM) peut finir quand le visiteur est déjà ailleurs :
+    // on ne reprend le focus que s'il est libre (body) ou encore dans le formulaire.
+    const active = document.activeElement;
+    const focusIsFree =
+      !active || active === document.body || Boolean(formRef.current?.contains(active));
+    if (!focusIsFree) return;
+    if (isSuccess) {
+      successRef.current?.focus();
+    } else if (hasFieldErrors) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [state, isSuccess, hasFieldErrors, formRef, successRef]);
+}
+
 type InputMode =
   | "text"
   | "email"
@@ -36,7 +71,7 @@ type InputMode =
   | "none";
 
 const inputClass =
-  "w-full border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux";
+  "w-full scroll-mt-28 border-b border-ink bg-transparent py-3 font-sans text-[15px] text-ink placeholder:italic placeholder:text-muted-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-hidden aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]";
 
 export function FieldLabel({
   children,
@@ -91,9 +126,14 @@ export function TextField({
         inputMode={inputMode}
         defaultValue={defaultValue}
         aria-invalid={Boolean(error) || undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         className={inputClass}
       />
-      {error && <p className="mt-1 text-[12px] text-bordeaux">{error}</p>}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-[12px] text-bordeaux">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -134,9 +174,14 @@ export function TextAreaField({
         placeholder={placeholder}
         defaultValue={defaultValue}
         aria-invalid={Boolean(error) || undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         className={`min-h-[110px] resize-y ${inputClass}`}
       />
-      {error && <p className="mt-1 text-[12px] text-bordeaux">{error}</p>}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-[12px] text-bordeaux">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -174,7 +219,8 @@ export function SelectField({
         required={required}
         defaultValue={defaultValue ?? ""}
         aria-invalid={Boolean(error) || undefined}
-        className="w-full appearance-none border-b border-ink bg-transparent py-3 pr-8 font-sans text-[15px] text-ink focus-visible:border-bordeaux focus-visible:outline-none aria-invalid:border-bordeaux"
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="w-full scroll-mt-28 appearance-none border-b border-ink bg-transparent py-3 pr-8 font-sans text-[15px] text-ink focus-visible:border-bordeaux focus-visible:shadow-[0_1px_0_0_var(--bordeaux)] focus-visible:outline-hidden aria-invalid:border-bordeaux aria-invalid:shadow-[0_1px_0_0_var(--bordeaux)]"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%232C1F33' stroke-width='1' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E\")",
@@ -189,7 +235,11 @@ export function SelectField({
           <option key={o}>{o}</option>
         ))}
       </select>
-      {error && <p className="mt-1 text-[12px] text-bordeaux">{error}</p>}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-[12px] text-bordeaux">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
