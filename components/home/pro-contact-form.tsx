@@ -4,6 +4,7 @@ import { useActionState, useRef } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import { submitBusinessForm } from "@/app/actions/business-contact";
+import { withSubmitFallback } from "@/lib/contact/safe-action";
 import {
   INITIAL_BUSINESS_STATE,
   type BusinessLeadState,
@@ -56,9 +57,11 @@ const DEFAULT_BUDGET_RANGES = [
  * champs avancés (secteur, fonction, prestations, objectif…) restent sur
  * `/entreprises#devis`, accessible via le lien sous le bouton.
  */
+const submit = withSubmitFallback(submitBusinessForm);
+
 export function ProContactForm({ data }: { data?: ContactData }) {
   const [state, formAction, pending] = useActionState<BusinessLeadState, FormData>(
-    submitBusinessForm,
+    submit,
     INITIAL_BUSINESS_STATE,
   );
 

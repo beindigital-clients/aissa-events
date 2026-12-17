@@ -4,6 +4,7 @@ import { useActionState, useRef } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import { submitContactForm } from "@/app/actions/contact";
+import { withSubmitFallback } from "@/lib/contact/safe-action";
 import {
   INITIAL_CONTACT_STATE,
   type ContactFormState,
@@ -29,9 +30,11 @@ const PREFIX = "contact";
  * Formulaire destiné aux particuliers (mariage, anniversaire, baptême, henné…).
  * Circuit inchangé : `submitContactForm` → email Resend + contact HubSpot.
  */
+const submit = withSubmitFallback(submitContactForm);
+
 export function ParticulierContactForm({ data }: { data?: ContactData }) {
   const [state, formAction, pending] = useActionState<ContactFormState, FormData>(
-    submitContactForm,
+    submit,
     INITIAL_CONTACT_STATE,
   );
 

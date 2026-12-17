@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import { submitBusinessForm } from "@/app/actions/business-contact";
+import { withSubmitFallback } from "@/lib/contact/safe-action";
 import {
   INITIAL_BUSINESS_STATE,
   type BusinessLeadState,
@@ -23,9 +24,11 @@ type QualifData = NonNullable<EvenementPageQueryResult>["qualificationForm"];
 const t = (v: string | null | undefined, fallback: string) =>
   (v && v.trim()) || fallback;
 
+const submit = withSubmitFallback(submitBusinessForm);
+
 export function QualificationForm({ data }: { data?: QualifData }) {
   const [state, formAction, pending] = useActionState<BusinessLeadState, FormData>(
-    submitBusinessForm,
+    submit,
     INITIAL_BUSINESS_STATE,
   );
   // Préremplissage : quand on arrive depuis une carte pack (lien ?pack=…),
