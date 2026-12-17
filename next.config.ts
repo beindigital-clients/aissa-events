@@ -46,16 +46,18 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // PostHog — proxy inverse d'ingestion analytics (same-origin → compatible CSP
   // stricte + résistant aux bloqueurs de pub). Voir instrumentation-client.ts.
+  // Le projet PostHog est hébergé en région UE (EU Cloud) : une clé de projet UE
+  // n'est acceptée que par les serveurs `eu.*`, jamais par `us.*`.
   skipTrailingSlashRedirect: true,
   async rewrites() {
     return [
       {
         source: "/ingest/static/:path*",
-        destination: "https://us-assets.i.posthog.com/static/:path*",
+        destination: "https://eu-assets.i.posthog.com/static/:path*",
       },
       {
         source: "/ingest/:path*",
-        destination: "https://us.i.posthog.com/:path*",
+        destination: "https://eu.i.posthog.com/:path*",
       },
     ];
   },
