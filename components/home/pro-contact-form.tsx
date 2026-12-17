@@ -15,6 +15,10 @@ import {
   TextAreaField,
   SelectField,
 } from "./contact-fields";
+import {
+  DEFAULT_PRO_SUCCESS_MESSAGE,
+  DEFAULT_SUCCESS_TITLE,
+} from "./contact-defaults";
 import type { HomePageQueryResult } from "@/sanity.types";
 
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
@@ -69,8 +73,9 @@ export function ProContactForm({ data }: { data?: ContactData }) {
       ? data.proBudgetRanges
       : DEFAULT_BUDGET_RANGES;
   const submitLabel = data?.proFormSubmitLabel || "Demander une étude";
-  const successTitle = data?.proFormSuccessTitle;
-  const successMessage = data?.proFormSuccessMessage;
+  const successTitle = data?.proFormSuccessTitle || DEFAULT_SUCCESS_TITLE;
+  const successMessage =
+    data?.proFormSuccessMessage || DEFAULT_PRO_SUCCESS_MESSAGE;
   const fullLinkLabel = data?.proFormFullLinkLabel;
 
   const isSuccess = state.status === "success";
