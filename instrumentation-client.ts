@@ -22,7 +22,7 @@ const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 if (key) {
   posthog.init(key, {
     api_host: "/ingest",
-    ui_host: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST ?? "https://us.posthog.com",
+    ui_host: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST ?? "https://eu.posthog.com",
     defaults: "2026-01-30",
     capture_exceptions: true, // Error Tracking (exceptions non gérées)
     debug: process.env.NODE_ENV === "development",
