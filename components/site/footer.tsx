@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./logo";
+import { ConsentManageButton } from "./consent-banner";
 import { resolveCta } from "@/lib/sanity/cta";
 import type { SiteSettingsQueryResult } from "@/sanity.types";
 import { stegaClean } from "@sanity/client/stega";
@@ -200,6 +201,7 @@ export function SiteFooter({ settings }: { settings: SiteSettingsQueryResult }) 
                 {l.label}
               </Link>
             ))}
+            <ConsentManageButton />
             <a
               href={POWERED_BY.href}
               target="_blank"

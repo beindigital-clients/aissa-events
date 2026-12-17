@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { LimovaChatbot } from "@/components/site/limova-chatbot";
+import { ConsentBanner } from "@/components/site/consent-banner";
 import { getSiteSettings } from "@/lib/sanity/site";
 
 export default async function SiteLayout({
@@ -16,6 +17,7 @@ export default async function SiteLayout({
       <main className="flex flex-1 flex-col">{children}</main>
       <SiteFooter settings={settings} />
       <LimovaChatbot />
+      <ConsentBanner />
     </div>
   );
 }
