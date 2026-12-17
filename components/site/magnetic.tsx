@@ -94,32 +94,39 @@ export function Magnetic({
       onClick={handleClick}
       className={className}
     >
-      <span className="relative inline-block overflow-hidden rounded-full">
+      <span className="relative inline-block rounded-full">
         {children}
-        {ripple && (
-          <AnimatePresence>
-            {ripples.map((r) => (
-              <motion.span
-                key={r.id}
-                aria-hidden
-                initial={{ scale: 0, opacity: 0.55 }}
-                animate={{ scale: 1, opacity: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-                style={{
-                  position: "absolute",
-                  left: r.x - r.size / 2,
-                  top: r.y - r.size / 2,
-                  width: r.size,
-                  height: r.size,
-                  borderRadius: "9999px",
-                  background: rippleColor,
-                  pointerEvents: "none",
-                }}
-              />
-            ))}
-          </AnimatePresence>
-        )}
+        {/* Le rognage du ripple est porté par cette couche seule : sur le wrapper,
+            overflow-hidden coupait l'anneau de focus du bouton (WCAG 2.4.7). */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+        >
+          {ripple && (
+            <AnimatePresence>
+              {ripples.map((r) => (
+                <motion.span
+                  key={r.id}
+                  aria-hidden
+                  initial={{ scale: 0, opacity: 0.55 }}
+                  animate={{ scale: 1, opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  style={{
+                    position: "absolute",
+                    left: r.x - r.size / 2,
+                    top: r.y - r.size / 2,
+                    width: r.size,
+                    height: r.size,
+                    borderRadius: "9999px",
+                    background: rippleColor,
+                    pointerEvents: "none",
+                  }}
+                />
+              ))}
+            </AnimatePresence>
+          )}
+        </span>
       </span>
     </motion.span>
   );
