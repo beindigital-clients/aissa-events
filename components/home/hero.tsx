@@ -49,7 +49,7 @@ export function Hero({ data }: { data?: HeroData }) {
   const quoteBadge = data?.quoteBadge;
 
   return (
-    <section className="relative pt-24 pb-24 sm:pt-28 sm:pb-32">
+    <section className="relative pt-10 pb-24 sm:pt-28 sm:pb-32">
       <div className="mx-auto max-w-[1440px] px-6 sm:px-14">
         <motion.div
           initial="hidden"

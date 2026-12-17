@@ -36,7 +36,7 @@ export function RealisationsHero({
     .filter((c): c is NonNullable<typeof c> => c !== null);
 
   return (
-    <section className="relative pt-24 pb-16 sm:pt-28 sm:pb-20">
+    <section className="relative pt-10 pb-16 sm:pt-28 sm:pb-20">
       <div className="mx-auto max-w-[1440px] px-6 sm:px-14">
         <nav
           className="hero-rise mb-8 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"

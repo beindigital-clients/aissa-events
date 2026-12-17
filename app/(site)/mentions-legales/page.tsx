@@ -48,7 +48,7 @@ export default async function MentionsLegalesPage() {
 
   return (
     <>
-      <section className="relative pt-24 pb-12 sm:pt-28 sm:pb-16">
+      <section className="relative pt-10 pb-12 sm:pt-28 sm:pb-16">
         <div className="mx-auto max-w-[860px] px-6 sm:px-14">
           <nav
             className="mb-8 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"

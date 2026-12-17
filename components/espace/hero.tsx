@@ -46,7 +46,7 @@ export function EspaceHero({ data }: { data?: HeroData }) {
   const imageAlt = data.image?.alt || "";
 
   return (
-    <section className="relative pt-24 pb-24 sm:pt-28 sm:pb-28">
+    <section className="relative pt-10 pb-24 sm:pt-28 sm:pb-28">
       <div className="mx-auto max-w-[1440px] px-6 sm:px-14">
         <motion.nav
           initial={{ opacity: 0 }}
