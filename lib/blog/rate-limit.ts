@@ -14,5 +14,8 @@ export async function checkBlogAdminRateLimit(
     identifier,
     prefix: "aissa:blog-admin",
     limiter: Ratelimit.slidingWindow(20, "1 m"),
+    fallback: { max: 20, windowMs: 60 * 1000 },
+    // Routes IA payantes : en cas de panne d'Upstash, `lib/blog/auth.ts` répond 503.
+    failClosed: true,
   });
 }

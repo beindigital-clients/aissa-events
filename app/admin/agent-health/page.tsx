@@ -3,12 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { sanityWriteClient } from "@/lib/sanity/client.server";
-import {
-  clearAgentSettingsCache,
-  loadAgentSettings,
-} from "@/lib/whatsapp/agent-settings";
+import { loadAgentSettings } from "@/lib/whatsapp/agent-settings";
 import { runHealthChecks, type HealthStatus } from "@/lib/whatsapp/health";
+import { togglePauseAction } from "./actions";
 
 export const metadata = {
   title: "Santé de l'assistante — Aïssa Events",
@@ -26,25 +23,6 @@ function statusBadge(status: HealthStatus): { color: string; label: string; bg: 
     case "not_configured":
       return { color: "#525252", label: "○ Non configuré", bg: "#f5f5f5" };
   }
-}
-
-async function togglePauseAction(formData: FormData) {
-  "use server";
-  const action = formData.get("action");
-  const pause = action === "pause";
-  const reason = (formData.get("reason") as string) ?? "";
-
-  await sanityWriteClient
-    .patch("agentSettings")
-    .set({
-      pauseAgent: pause,
-      pauseReason: pause ? reason || "Activé depuis /admin/agent-health" : "",
-      lastModifiedAt: new Date().toISOString(),
-      lastModifiedBy: "admin-panel",
-    })
-    .commit();
-
-  clearAgentSettingsCache();
 }
 
 interface PageProps {
@@ -131,6 +109,8 @@ async function AgentHealthContent({ searchParams }: PageProps) {
             : "L'assistante répond automatiquement aux messages entrants. Pause-la en cas de dérapage."}
         </p>
         <form action={togglePauseAction}>
+          {/* L'action revérifie le secret elle-même : un appel direct ne passe pas par cette page. */}
+          <input type="hidden" name="secret" value={requiredSecret} />
           {!isPaused && (
             <div style={{ marginBottom: 12 }}>
               <label style={{ display: "block", fontSize: 13, color: "#666", marginBottom: 4 }}>

@@ -1,23 +1,23 @@
 import { ImageResponse } from "next/og";
 
-export const alt =
-  "Aïssa Events — agence événementielle à Émerainville (77)";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+const size = { width: 1200, height: 630 };
 
 /**
- * Image OG par défaut pour le segment `(site)` (= toutes les pages publiques
- * qui ne définissent pas leur propre `opengraph-image`). Génère un PNG
- * 1200×630 conforme aux exigences LinkedIn / Twitter / Slack (le SVG était
- * rejeté par ces plateformes).
+ * Image Open Graph par défaut (PNG 1200×630, compatible LinkedIn / Twitter /
+ * Slack ; le SVG était rejeté par ces plateformes). Servie sur `/og/default`,
+ * une URL stable que `buildMetadata` référence pour toutes les pages sans image
+ * propre.
  *
- * Sous `cacheComponents: true` (Next 16.4+), les options de segment `runtime`
- * et `dynamic` sont refusées : l'image, sans donnée dynamique, est générée
- * au build et servie statique. On n'utilise
- * pas non plus `fontFamily: "serif"` parce que Satori (sous-jacent à
- * ImageResponse) ne reconnaît pas les familles CSS génériques.
+ * Pourquoi une route et non plus `opengraph-image.tsx` : le bloc `openGraph`
+ * d'une page enfant remplace entièrement celui du segment parent, donc l'image
+ * fichier du segment `(site)` disparaissait de toutes les pages internes
+ * (FON-010). Seule l'accueil la gardait. L'URL générée par le fichier portait
+ * aussi un hash que l'on ne peut pas référencer à la main.
+ *
+ * Aucune donnée dynamique : générée au build sous `cacheComponents`. Pas de
+ * `fontFamily: "serif"` : Satori ne reconnaît pas les familles CSS génériques.
  */
-export default async function Image() {
+export async function GET() {
   return new ImageResponse(
     (
       <div
@@ -97,6 +97,11 @@ export default async function Image() {
         </div>
       </div>
     ),
-    { ...size },
+    {
+      ...size,
+      headers: {
+        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+      },
+    },
   );
 }

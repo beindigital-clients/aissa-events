@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useId, useMemo } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 
 type Token =
   | { kind: "space"; text: string }
@@ -24,12 +24,17 @@ type Props = {
 
 /**
  * Titre hero kinetic. Découpe le texte en mots, anime chaque mot via un
- * mask `clip-path` (révélation verticale, "slot machine"), puis trace un
- * underline SVG hand-drawn sous le premier mot italique de la ligne après
- * la fin de la cascade.
+ * masque (révélation verticale, "slot machine"), puis trace un underline SVG
+ * hand-drawn sous le premier mot italique de la ligne après la fin de la
+ * cascade.
  *
- * Respecte automatiquement `prefers-reduced-motion` : dégrade en simple
- * opacity fade, sans transformation ni tracé.
+ * La révélation des mots est une animation CSS (`.hero-word`, cf. globals.css)
+ * lancée dès le premier rendu : le titre est lisible sans attendre
+ * l'hydratation, ce qui garde le LCP bas (PERF-001). Seul le tracé de
+ * l'underline passe par Motion, après l'hydratation.
+ *
+ * Respecte `prefers-reduced-motion` : les mots s'affichent tout de suite et
+ * le tracé est masqué.
  *
  * Markup attendu : `_italique_` pour les mots à styler en bordeaux, `\n`
  * pour les sauts de ligne. Conventions cohérentes avec `renderInlineItalic`.
@@ -43,37 +48,11 @@ export function KineticTitle({
   underline = true,
 }: Props) {
   const tokens = useMemo(() => tokenize(text), [text]);
-  const reduced = useReducedMotion();
   const id = useId();
 
   // Index global du mot (pour le stagger) et map du premier mot italique
   // par ligne (pour déclencher l'underline une seule fois par ligne).
   const meta = useMemo(() => buildMeta(tokens), [tokens]);
-
-  if (reduced) {
-    return (
-      <motion.span
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="block"
-      >
-        {tokens.map((tok, i) =>
-          tok.kind === "break" ? (
-            <br key={i} />
-          ) : tok.kind === "space" ? (
-            <Fragment key={i}>{tok.text}</Fragment>
-          ) : tok.italic ? (
-            <em key={i} className={italicClassName} style={{ fontWeight: 400 }}>
-              {tok.text}
-            </em>
-          ) : (
-            <Fragment key={i}>{tok.text}</Fragment>
-          ),
-        )}
-      </motion.span>
-    );
-  }
 
   return (
     <span className="inline">
@@ -124,19 +103,18 @@ function KineticWord({
   underlineDelay: number;
 }) {
   const inner = (
-    <motion.span
-      initial={{ y: "110%" }}
-      animate={{ y: "0%" }}
-      transition={{
-        duration,
-        delay,
-        ease: [0.16, 1, 0.3, 1],
-      }}
-      className="inline-block"
-      style={{ willChange: "transform" }}
+    <span
+      className="hero-word inline-block"
+      style={
+        {
+          "--word-delay": `${delay}s`,
+          animationDuration: `${duration}s`,
+          willChange: "transform",
+        } as React.CSSProperties
+      }
     >
       {text}
-    </motion.span>
+    </span>
   );
 
   // Wrapper inline-block avec `overflow: hidden` pour produire le masque de
@@ -165,7 +143,7 @@ function HandDrawnUnderline({ delay }: { delay: number }) {
       aria-hidden
       viewBox="0 0 100 8"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute -bottom-[0.05em] left-0 h-[0.18em] w-full overflow-visible"
+      className="pointer-events-none absolute -bottom-[0.05em] left-0 h-[0.18em] w-full overflow-visible motion-reduce:hidden"
     >
       <motion.path
         d="M 1 5 Q 22 1, 45 4 T 99 4"

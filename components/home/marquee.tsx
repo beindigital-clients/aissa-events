@@ -11,11 +11,14 @@ export function Marquee({ data }: { data?: MarqueeData }) {
 
   return (
     <div className="relative z-[3] overflow-hidden border-y border-[var(--rule)] bg-cream-soft py-8">
-      <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-20 whitespace-nowrap">
+      <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-20 whitespace-nowrap motion-reduce:w-auto motion-reduce:animate-none motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-x-12 motion-reduce:gap-y-6">
         {loop.map((item, i) => (
           <span
             key={`${item}-${i}`}
-            className="flex items-center gap-20 font-serif text-[26px] italic leading-none text-ink sm:text-[28px]"
+            // La 2e copie ne sert qu'à boucler le défilement : cachée aux lecteurs d'écran
+            // (sinon chaque mot est lu deux fois) et masquée quand il n'y a pas de défilement.
+            aria-hidden={i >= items.length ? true : undefined}
+            className={`flex items-center gap-20 font-serif text-[26px] italic leading-none text-ink motion-reduce:gap-12 sm:text-[28px] ${i >= items.length ? "motion-reduce:hidden" : ""}`}
             style={{ fontWeight: 300 }}
           >
             {item}

@@ -51,9 +51,16 @@ export default async function RealisationsPage() {
     getRealisationsList(),
   ]);
 
+  // Même condition que `RealisationsCaseStudies` : sans elle, la section n'existe pas.
+  const caseStudies = data?.caseStudies;
+  const hasCaseStudies =
+    caseStudies?.enabled !== false &&
+    Boolean(caseStudies?.items?.length) &&
+    Boolean(caseStudies?.title);
+
   return (
     <>
-      <RealisationsHero data={data?.hero} />
+      <RealisationsHero data={data?.hero} hasCaseStudies={hasCaseStudies} />
       <RealisationsTrustBar data={data?.trustBar} />
       <RealisationsGallery
         data={{

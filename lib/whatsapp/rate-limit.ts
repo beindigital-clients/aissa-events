@@ -16,5 +16,6 @@ export async function checkMetaWebhookRateLimit(
     identifier,
     prefix: "aissa:meta-webhook",
     limiter: Ratelimit.slidingWindow(60, "1 m"),
+    fallback: { max: 60, windowMs: 60 * 1000 },
   });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import { submitContactForm } from "@/app/actions/contact";
@@ -10,6 +10,7 @@ import {
 } from "@/app/actions/contact-state";
 import {
   FieldValuesProvider,
+  useFocusAfterSubmit,
   TextField,
   TextAreaField,
   SelectField,
@@ -42,6 +43,10 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
   const err = (name: keyof NonNullable<ContactFormState["errors"]>) =>
     hasFieldErrors ? state.errors?.[name]?.[0] : undefined;
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const successRef = useRef<HTMLDivElement>(null);
+  useFocusAfterSubmit({ state, isSuccess, hasFieldErrors, formRef, successRef });
+
   return (
     <FieldValuesProvider value={state.values}>
       {(formEyebrow || formTitle) && (
@@ -64,9 +69,11 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
 
       {isSuccess ? (
         <div
+          ref={successRef}
+          tabIndex={-1}
           role="status"
           aria-live="polite"
-          className="rounded-2xl border border-[var(--rule)] bg-cream p-10 text-center"
+          className="rounded-2xl border border-[var(--rule)] bg-cream p-10 text-center outline-none"
         >
           {formSuccessTitle && (
             <p className="mb-3 font-script text-[44px] text-bordeaux">
@@ -78,7 +85,7 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
           )}
         </div>
       ) : (
-        <form action={formAction} noValidate className="space-y-6">
+        <form ref={formRef} action={formAction} noValidate className="space-y-6">
           {/* Honeypot — caché en CSS, ne doit jamais être rempli par un humain */}
           <div
             aria-hidden="true"
@@ -183,6 +190,8 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
               type="checkbox"
               required
               defaultChecked={Boolean(state.values?.consent?.length)}
+              aria-invalid={Boolean(hasFieldErrors && state.errors?.consent?.[0]) || undefined}
+              aria-describedby={hasFieldErrors && state.errors?.consent?.[0] ? "contact-consent-error" : undefined}
               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux"
             />
             <span>
@@ -198,7 +207,7 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
             </span>
           </label>
           {hasFieldErrors && state.errors?.consent?.[0] && (
-            <p className="-mt-3 text-[12px] text-bordeaux">
+            <p id="contact-consent-error" className="-mt-3 text-[12px] text-bordeaux">
               {state.errors.consent[0]}
             </p>
           )}

@@ -1,12 +1,8 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "motion/react";
+import { motion, useScroll, useTransform } from "motion/react";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 type Props = {
   children: ReactNode;
@@ -23,7 +19,8 @@ type Props = {
  * dans le viewport. Effet cinématographique sobre — utile sur les hero
  * images et les portrait/portfolio "hero".
  *
- * Désactivé automatiquement sous `prefers-reduced-motion` (return un div nu).
+ * Désactivé sous `prefers-reduced-motion` : le balisage reste le même (sinon erreur
+ * d'hydratation #418 pour ces visiteurs), seul le transform est retiré.
  *
  * Important : ce composant pose un transform sur son wrapper. S'il est posé
  * autour d'une `motion.div` qui a sa propre `initial → animate` (ex. fade-in
@@ -38,7 +35,7 @@ export function Parallax({
   zoom = 0.04,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -62,19 +59,11 @@ export function Parallax({
     [baseScale, peakScale, baseScale],
   );
 
-  if (reduced) {
-    return (
-      <div ref={ref} className={className}>
-        {children}
-      </div>
-    );
-  }
-
   return (
     <motion.div
       ref={ref}
       className={className}
-      style={{ y, scale, willChange: "transform" }}
+      style={reduced ? undefined : { y, scale, willChange: "transform" }}
     >
       {children}
     </motion.div>
