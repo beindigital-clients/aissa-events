@@ -11,5 +11,6 @@ export async function checkContactRateLimit(
     identifier,
     prefix: "aissa:contact",
     limiter: Ratelimit.slidingWindow(5, "1 h"),
+    fallback: { max: 5, windowMs: 60 * 60 * 1000 },
   });
 }
