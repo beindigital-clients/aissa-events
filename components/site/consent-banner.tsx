@@ -91,46 +91,48 @@ function BannerPanel({
       ref={panelRef}
       tabIndex={-1}
       aria-label="Préférences de confidentialité"
-      className="fixed inset-x-3 bottom-3 z-[60] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-ink/15 bg-cream p-5 text-ink shadow-xl outline-hidden sm:inset-x-0 sm:bottom-0 sm:max-h-[70dvh] sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-8 lg:px-14"
+      className="fixed inset-x-3 bottom-3 z-[60] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-ink/15 bg-cream p-5 text-ink shadow-xl outline-hidden sm:inset-x-0 sm:bottom-0 sm:max-h-[70dvh] sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-14"
     >
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-12">
-        <div className="xl:max-w-[34rem]">
-          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-bordeaux">
-            Confidentialité
-          </p>
-          <p className="mt-3 text-[14px] leading-[1.6]">
-            Sans votre accord, aucun service tiers ne se charge.{" "}
-            <Link
-              href="/politique-confidentialite"
-              className="underline underline-offset-2 hover:text-bordeaux"
-            >
-              En savoir plus
-            </Link>
-          </p>
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 xl:grid xl:grid-cols-[1fr_auto] xl:items-center xl:gap-x-12">
+        <div className="flex flex-col gap-4">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-bordeaux">
+              Confidentialité
+            </p>
+            <p className="mt-3 text-[14px] leading-[1.6]">
+              Sans votre accord, aucun service tiers ne se charge.{" "}
+              <Link
+                href="/politique-confidentialite"
+                className="underline underline-offset-2 hover:text-bordeaux"
+              >
+                En savoir plus
+              </Link>
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1 xl:flex-row xl:gap-10 xl:[&>div]:flex-1">
+            {ANALYTICS_ENABLED && (
+              <PurposeSwitch
+                id="consent-analytics"
+                label="Mesure d'audience"
+                hint="PostHog : pages vues et clics, pour améliorer le site."
+                checked={draft.analytics}
+                onChange={(analytics) => setDraft((d) => ({ ...d, analytics }))}
+              />
+            )}
+            {ASSISTANT_ENABLED && (
+              <PurposeSwitch
+                id="consent-assistant"
+                label="Assistant virtuel"
+                hint="Un chatbot pour poser vos questions. Il charge un service externe."
+                checked={draft.assistant}
+                onChange={(assistant) => setDraft((d) => ({ ...d, assistant }))}
+              />
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-col gap-1 xl:flex-1 xl:flex-row xl:gap-10">
-          {ANALYTICS_ENABLED && (
-            <PurposeSwitch
-              id="consent-analytics"
-              label="Mesure d'audience"
-              hint="PostHog : pages vues et clics, pour améliorer le site."
-              checked={draft.analytics}
-              onChange={(analytics) => setDraft((d) => ({ ...d, analytics }))}
-            />
-          )}
-          {ASSISTANT_ENABLED && (
-            <PurposeSwitch
-              id="consent-assistant"
-              label="Assistant virtuel"
-              hint="Un chatbot pour poser vos questions. Il charge un service externe."
-              checked={draft.assistant}
-              onChange={(assistant) => setDraft((d) => ({ ...d, assistant }))}
-            />
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap xl:shrink-0 xl:flex-nowrap">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap xl:w-60 xl:flex-col xl:flex-nowrap">
           <button
             type="button"
             className={CHOICE_BUTTON}

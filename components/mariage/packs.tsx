@@ -108,6 +108,15 @@ const EXAMPLES = [
   },
 ];
 
+/**
+ * Espaces insécables dans les montants (« 4 500 € ») : sans cela, un prix saisi
+ * dans Sanity avec des espaces simples se coupe entre les chiffres sur les
+ * cartes étroites (375 et 768 px).
+ */
+function keepAmountTogether(text: string): string {
+  return text.replace(/(?<=\d) (?=\d)/g, "\u00a0").replace(/ €/g, "\u00a0€");
+}
+
 function formatPrice(value: number): string {
   return `à partir de ${value.toLocaleString("fr-FR")} €`;
 }
@@ -264,14 +273,14 @@ export function MariagePacks({ data }: { data?: PacksData }) {
                     </p>
                   )}
 
-                  <div className="mt-7 flex items-baseline gap-3">
+                  <div className="mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-2">
                     <span
-                      className={`font-serif text-[44px] italic leading-none tracking-[-0.02em] ${
+                      className={`font-serif text-[36px] italic leading-none tracking-[-0.02em] sm:text-[44px] ${
                         m.featured ? "text-cream" : "text-bordeaux"
                       }`}
                       style={{ fontWeight: 500 }}
                     >
-                      {m.priceLabel}
+                      {keepAmountTogether(m.priceLabel)}
                     </span>
                     {m.priceFrom && (
                       <span
@@ -279,7 +288,7 @@ export function MariagePacks({ data }: { data?: PacksData }) {
                           m.featured ? "text-cream/55" : "text-muted-ink"
                         }`}
                       >
-                        {m.priceFrom}
+                        {keepAmountTogether(m.priceFrom)}
                       </span>
                     )}
                   </div>
@@ -400,7 +409,7 @@ export function MariagePacks({ data }: { data?: PacksData }) {
                   </p>
                   <div className="mt-5 flex items-baseline justify-between border-t border-[var(--rule)] pt-4">
                     <span className="font-serif text-[26px] italic leading-none text-bordeaux">
-                      {ex.price}
+                      {keepAmountTogether(ex.price)}
                     </span>
                     <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink">
                       {ex.note}
