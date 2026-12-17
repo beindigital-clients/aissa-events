@@ -15,6 +15,10 @@ import {
   TextAreaField,
   SelectField,
 } from "./contact-fields";
+import {
+  DEFAULT_PARTICULIER_SUCCESS_MESSAGE,
+  DEFAULT_SUCCESS_TITLE,
+} from "./contact-defaults";
 import type { HomePageQueryResult } from "@/sanity.types";
 
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
@@ -35,8 +39,9 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
   const formTitle = data?.formTitle;
   const formEventTypes = data?.formEventTypes ?? [];
   const formSubmitLabel = data?.formSubmitLabel || "Envoyer mon projet";
-  const formSuccessTitle = data?.formSuccessTitle;
-  const formSuccessMessage = data?.formSuccessMessage;
+  const formSuccessTitle = data?.formSuccessTitle || DEFAULT_SUCCESS_TITLE;
+  const formSuccessMessage =
+    data?.formSuccessMessage || DEFAULT_PARTICULIER_SUCCESS_MESSAGE;
 
   const isSuccess = state.status === "success";
   const hasFieldErrors = state.status === "error" && Boolean(state.errors);
