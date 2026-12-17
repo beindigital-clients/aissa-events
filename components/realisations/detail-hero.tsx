@@ -46,7 +46,7 @@ export function RealisationDetailHero({
   const typeLabel = realisation.typeLabel ?? realisation.type ?? "Réalisation";
 
   return (
-    <section className="relative pt-20 pb-16 sm:pt-24 sm:pb-20">
+    <section className="relative pt-10 pb-16 sm:pt-24 sm:pb-20">
       <div className="mx-auto max-w-[1100px] px-6 sm:px-14">
         <motion.nav
           initial={{ opacity: 0 }}

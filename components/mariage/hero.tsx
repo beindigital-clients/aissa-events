@@ -67,7 +67,7 @@ export function MariageHero({ data }: { data?: HeroData }) {
 
   return (
     <>
-      <section className="relative pt-24 pb-24 sm:pt-28 sm:pb-28">
+      <section className="relative pt-10 pb-24 sm:pt-28 sm:pb-28">
         <div className="mx-auto max-w-[1440px] px-6 sm:px-14">
           <nav
             className="hero-rise mb-8 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-ink"

@@ -190,6 +190,7 @@ Sur desktop, utiliser une grille 12 colonnes.
 ### Espacement
 
 - Sections principales : `96px` à `128px` de padding vertical.
+- Exception : le haut du hero de chaque page, sur mobile (moins de `640px`), prend `40px` (`pt-10`). Le header est collant et occupe déjà sa propre hauteur dans la page ; `96px` de plus laissaient un grand vide sous le logo. Dès `sm`, le haut du hero reprend `96px` à `112px`.
 - Petites sections CTA : `56px` à `72px`.
 - Espacement entre titres et paragraphes : `20px` à `32px`.
 - Espacement entre cartes : `20px` à `28px`.
