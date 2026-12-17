@@ -4,6 +4,7 @@ import { useActionState, useRef } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import { submitBusinessForm } from "@/app/actions/business-contact";
+import { withSubmitFallback } from "@/lib/contact/safe-action";
 import {
   INITIAL_BUSINESS_STATE,
   type BusinessLeadState,
@@ -20,6 +21,8 @@ import {
   DEFAULT_SUCCESS_TITLE,
 } from "./contact-defaults";
 import type { HomePageQueryResult } from "@/sanity.types";
+
+const submitWithFallback = withSubmitFallback(submitBusinessForm);
 
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
 
@@ -58,7 +61,7 @@ const DEFAULT_BUDGET_RANGES = [
  */
 export function ProContactForm({ data }: { data?: ContactData }) {
   const [state, formAction, pending] = useActionState<BusinessLeadState, FormData>(
-    submitBusinessForm,
+    submitWithFallback,
     INITIAL_BUSINESS_STATE,
   );
 

@@ -4,6 +4,7 @@ import { useActionState, useRef } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import { submitContactForm } from "@/app/actions/contact";
+import { withSubmitFallback } from "@/lib/contact/safe-action";
 import {
   INITIAL_CONTACT_STATE,
   type ContactFormState,
@@ -21,6 +22,8 @@ import {
 } from "./contact-defaults";
 import type { HomePageQueryResult } from "@/sanity.types";
 
+const submitWithFallback = withSubmitFallback(submitContactForm);
+
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
 
 const PREFIX = "contact";
@@ -31,7 +34,7 @@ const PREFIX = "contact";
  */
 export function ParticulierContactForm({ data }: { data?: ContactData }) {
   const [state, formAction, pending] = useActionState<ContactFormState, FormData>(
-    submitContactForm,
+    submitWithFallback,
     INITIAL_CONTACT_STATE,
   );
 
