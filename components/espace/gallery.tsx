@@ -217,7 +217,7 @@ export function EspaceGallery({ data }: { data?: GalleryData }) {
               <div className="relative aspect-[4/3] w-full bg-ink/5">
                 <Image
                   src={item.src}
-                  alt={item.title}
+                  alt=""
                   fill
                   sizes="(max-width: 1024px) 100vw, 1024px"
                   className="object-cover"
@@ -280,11 +280,13 @@ function ImageTile({
       className={`group relative col-span-2 overflow-hidden text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
         hero ? "rounded-[28px]" : "rounded-[20px]"
       } ${span} ${ratio}`}
-      aria-label={`Agrandir : ${item.title}`}
     >
+      {/* Le nom du bouton reprend tout le texte visible (étiquette, titre) : WCAG 2.5.3.
+          La photo est décorative ici, son titre figure déjà dans le nom. */}
+      <span className="sr-only">Agrandir : </span>
       <Image
         src={item.src}
-        alt={item.title}
+        alt=""
         fill
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 50vw"
         className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"

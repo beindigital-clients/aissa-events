@@ -108,9 +108,9 @@ export function SiteFooter({ settings }: { settings: SiteSettingsQueryResult }) 
 
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-gold-soft">
+              <h2 className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-gold-soft">
                 {col.title}
-              </h4>
+              </h2>
               <ul className="flex flex-col gap-3">
                 {col.links.map((l) => (
                   <li key={l.href + l.label}>
@@ -129,9 +129,9 @@ export function SiteFooter({ settings }: { settings: SiteSettingsQueryResult }) 
           ))}
 
           <div>
-            <h4 className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-gold-soft">
+            <h2 className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-gold-soft">
               {contactTitle}
-            </h4>
+            </h2>
             {phoneDisplay && (
               <p className="text-[14px] leading-[1.8] text-cream/80">
                 <a
