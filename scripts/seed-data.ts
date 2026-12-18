@@ -940,7 +940,7 @@ export const politiqueConfidentialiteDoc = {
   _id: "politiqueConfidentialite",
   _type: "politiqueConfidentialite",
   title: "Politique de confidentialité",
-  lastUpdated: "2026-05-10",
+  lastUpdated: "2026-12-18",
   body: [
     {
       _type: "block",
@@ -968,6 +968,64 @@ export const politiqueConfidentialiteDoc = {
       style: "normal",
       children: [
         { _type: "span", _key: "s1", text: "Vos données sont conservées 3 ans après le dernier échange, sauf si vous demandez leur suppression.", marks: [] },
+      ],
+    },
+    {
+      _type: "block",
+      _key: "b4a",
+      style: "h2",
+      children: [{ _type: "span", _key: "s1", text: "Qui reçoit vos données", marks: [] }],
+    },
+    {
+      _type: "block",
+      _key: "b4b",
+      style: "normal",
+      children: [
+        { _type: "span", _key: "s1", text: "Votre demande est envoyée par e-mail à Aïssa Events grâce au service Resend, puis enregistrée dans notre outil de suivi des contacts, HubSpot.", marks: [] },
+      ],
+    },
+    {
+      _type: "block",
+      _key: "b4c",
+      style: "h2",
+      children: [{ _type: "span", _key: "s1", text: "Services tiers et cookies", marks: [] }],
+    },
+    {
+      _type: "block",
+      _key: "b4d",
+      style: "normal",
+      children: [
+        { _type: "span", _key: "s1", text: "Deux services ne se chargent qu'avec votre accord, demandé lors de votre première visite.", marks: [] },
+      ],
+    },
+    {
+      _type: "block",
+      _key: "b4e",
+      style: "normal",
+      children: [
+        { _type: "span", _key: "s1", text: "Mesure d'audience : nous utilisons PostHog, avec des serveurs en Europe, pour compter les pages vues et les clics et améliorer le site.", marks: [] },
+      ],
+    },
+    {
+      _type: "block",
+      _key: "b4f",
+      style: "normal",
+      children: [
+        { _type: "span", _key: "s1", text: "Assistant virtuel : ce chatbot est fourni par Limova, un service externe. Il ne se charge que si vous l'acceptez. Limova reçoit les messages que vous lui écrivez ainsi que les informations techniques de votre connexion (par exemple votre adresse IP), afin de vous répondre.", marks: [] },
+      ],
+    },
+    {
+      _type: "block",
+      _key: "b4g",
+      style: "h2",
+      children: [{ _type: "span", _key: "s1", text: "Gérer votre choix", marks: [] }],
+    },
+    {
+      _type: "block",
+      _key: "b4h",
+      style: "normal",
+      children: [
+        { _type: "span", _key: "s1", text: "Sans votre accord, aucun de ces services ne se charge. Votre choix est gardé 180 jours sur votre appareil. Vous pouvez le modifier à tout moment avec le lien « Gérer mes cookies », en bas de chaque page.", marks: [] },
       ],
     },
     {
