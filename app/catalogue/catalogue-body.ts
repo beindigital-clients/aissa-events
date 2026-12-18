@@ -9,7 +9,7 @@ export const catalogueBody = String.raw`
     <div class="label">Espace Events · Émerainville</div>
   </div>
   <div class="photo">
-    <img src="/images/catalogue-2026/sources/page-01.png" alt="" />
+    <img src="/images/catalogue-2026/sources/page-01.webp" alt="" width="1191" height="1684" fetchpriority="high" decoding="async" />
   </div>
   <div class="bottom">
     <hr class="rule-gold" style="margin: 0 auto 7mm;" />
@@ -100,7 +100,7 @@ export const catalogueBody = String.raw`
     </p>
 
     <div class="photo-frame" style="height: 78mm; margin-top: 10mm;">
-      <img src="/images/catalogue-2026/sources/page-03.png" alt=""
+      <img src="/images/catalogue-2026/sources/page-03.webp" alt=""
         style="object-position: 50% 78%; transform: scale(1.55);" />
     </div>
   </div>
@@ -120,7 +120,7 @@ export const catalogueBody = String.raw`
     <span class="roman">I — V</span>
   </div>
   <div class="photo">
-    <img src="/images/catalogue-2026/sources/page-04.png" alt=""
+    <img src="/images/catalogue-2026/sources/page-04.webp" alt=""
       style="object-position: 50% 30%;" />
     <div class="photo-overlay"></div>
   </div>
@@ -183,7 +183,7 @@ export const catalogueBody = String.raw`
     </div>
 
     <div class="photo-frame" style="height: 70mm; margin-top: 8mm;">
-      <img src="/images/catalogue-2026/sources/page-05.png" alt=""
+      <img src="/images/catalogue-2026/sources/page-05.webp" alt=""
         style="object-position: 50% 35%; transform: scale(1.6);" />
     </div>
   </div>
@@ -208,7 +208,7 @@ export const catalogueBody = String.raw`
     <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm;">
       <div>
         <div class="photo-frame" style="aspect-ratio: 3/4;">
-          <img src="/images/catalogue-2026/sources/page-06.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-06.webp" alt=""
             style="object-position: 50% 22%; transform: scale(2);" />
         </div>
         <h3 class="h-card" style="font-size: 15pt; margin: 4mm 0 2mm;">La Verrière</h3>
@@ -220,7 +220,7 @@ export const catalogueBody = String.raw`
 
       <div>
         <div class="photo-frame" style="aspect-ratio: 3/4;">
-          <img src="/images/catalogue-2026/sources/page-06.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-06.webp" alt=""
             style="object-position: 18% 70%; transform: scale(2.2);" />
         </div>
         <h3 class="h-card" style="font-size: 15pt; margin: 4mm 0 2mm;">La Terrasse</h3>
@@ -232,7 +232,7 @@ export const catalogueBody = String.raw`
 
       <div>
         <div class="photo-frame" style="aspect-ratio: 3/4;">
-          <img src="/images/catalogue-2026/sources/page-06.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-06.webp" alt=""
             style="object-position: 82% 70%; transform: scale(2.2);" />
         </div>
         <h3 class="h-card" style="font-size: 15pt; margin: 4mm 0 2mm;">Espace traiteur</h3>
@@ -273,7 +273,7 @@ export const catalogueBody = String.raw`
     <span class="roman">II — V</span>
   </div>
   <div class="photo">
-    <img src="/images/catalogue-2026/sources/page-07.png" alt=""
+    <img src="/images/catalogue-2026/sources/page-07.webp" alt=""
       style="object-position: 50% 30%;" />
     <div class="photo-overlay"></div>
   </div>
@@ -301,7 +301,7 @@ export const catalogueBody = String.raw`
     </div>
 
     <div class="photo-frame" style="height: 75mm; margin-bottom: 9mm;">
-      <img src="/images/catalogue-2026/sources/page-08.png" alt=""
+      <img src="/images/catalogue-2026/sources/page-08.webp" alt=""
         style="object-position: 50% 38%; transform: scale(1.55);" />
     </div>
 
@@ -414,7 +414,7 @@ export const catalogueBody = String.raw`
     <span class="roman">III — V</span>
   </div>
   <div class="photo">
-    <img src="/images/catalogue-2026/sources/page-10.png" alt=""
+    <img src="/images/catalogue-2026/sources/page-10.webp" alt=""
       style="object-position: 50% 30%;" />
     <div class="photo-overlay"></div>
   </div>
@@ -442,7 +442,7 @@ export const catalogueBody = String.raw`
     </div>
 
     <div class="photo-frame" style="height: 85mm; margin-bottom: 10mm;">
-      <img src="/images/catalogue-2026/sources/page-11.png" alt=""
+      <img src="/images/catalogue-2026/sources/page-11.webp" alt=""
         style="object-position: 50% 38%; transform: scale(1.55);" />
     </div>
 
@@ -481,12 +481,12 @@ export const catalogueBody = String.raw`
     </div>
 
     <div class="photo-grid cols-3">
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.png" alt="" style="object-position: 12% 25%; transform: scale(2.6);" /><div class="caption">Sequin argent</div></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.png" alt="" style="object-position: 50% 35%; transform: scale(2.6);" /><div class="caption">Or &amp; ballons</div></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.png" alt="" style="object-position: 88% 25%; transform: scale(2.6);" /><div class="caption">Arche colorée</div></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.png" alt="" style="object-position: 12% 70%; transform: scale(2.6);" /><div class="caption">Sweet table</div></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.png" alt="" style="object-position: 50% 88%; transform: scale(2.6);" /><div class="caption">Black &amp; gold</div></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.png" alt="" style="object-position: 88% 70%; transform: scale(2.6);" /><div class="caption">Sequin doré</div></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.webp" alt="" style="object-position: 12% 25%; transform: scale(2.6);" /><div class="caption">Sequin argent</div></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.webp" alt="" style="object-position: 50% 35%; transform: scale(2.6);" /><div class="caption">Or &amp; ballons</div></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.webp" alt="" style="object-position: 88% 25%; transform: scale(2.6);" /><div class="caption">Arche colorée</div></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.webp" alt="" style="object-position: 12% 70%; transform: scale(2.6);" /><div class="caption">Sweet table</div></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.webp" alt="" style="object-position: 50% 88%; transform: scale(2.6);" /><div class="caption">Black &amp; gold</div></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-12.webp" alt="" style="object-position: 88% 70%; transform: scale(2.6);" /><div class="caption">Sequin doré</div></div>
     </div>
   </div>
   <div class="folio">
@@ -568,7 +568,7 @@ export const catalogueBody = String.raw`
     <span class="roman">IV — V</span>
   </div>
   <div class="photo">
-    <img src="/images/catalogue-2026/sources/page-14.png" alt=""
+    <img src="/images/catalogue-2026/sources/page-14.webp" alt=""
       style="object-position: 50% 35%;" />
     <div class="photo-overlay"></div>
   </div>
@@ -754,7 +754,7 @@ export const catalogueBody = String.raw`
     <div class="themes-grid">
       <div class="theme-card">
         <div class="thumb">
-          <img src="/images/catalogue-2026/sources/page-18.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-18.webp" alt=""
             style="object-position: 75% 22%; transform: scale(2.6);" />
         </div>
         <div class="meta">
@@ -764,7 +764,7 @@ export const catalogueBody = String.raw`
       </div>
       <div class="theme-card">
         <div class="thumb">
-          <img src="/images/catalogue-2026/sources/page-18.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-18.webp" alt=""
             style="object-position: 75% 45%; transform: scale(2.6);" />
         </div>
         <div class="meta">
@@ -774,7 +774,7 @@ export const catalogueBody = String.raw`
       </div>
       <div class="theme-card">
         <div class="thumb">
-          <img src="/images/catalogue-2026/sources/page-18.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-18.webp" alt=""
             style="object-position: 75% 65%; transform: scale(2.6);" />
         </div>
         <div class="meta">
@@ -784,7 +784,7 @@ export const catalogueBody = String.raw`
       </div>
       <div class="theme-card">
         <div class="thumb">
-          <img src="/images/catalogue-2026/sources/page-18.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-18.webp" alt=""
             style="object-position: 75% 88%; transform: scale(2.6);" />
         </div>
         <div class="meta">
@@ -989,7 +989,7 @@ export const catalogueBody = String.raw`
     <span class="roman">V — V</span>
   </div>
   <div class="photo">
-    <img src="/images/catalogue-2026/sources/page-22.png" alt=""
+    <img src="/images/catalogue-2026/sources/page-22.webp" alt=""
       style="object-position: 50% 30%;" />
     <div class="photo-overlay"></div>
   </div>
@@ -1072,7 +1072,7 @@ export const catalogueBody = String.raw`
     <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 5mm;">
       <div>
         <div class="photo-frame" style="aspect-ratio: 4/5;">
-          <img src="/images/catalogue-2026/sources/page-23.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-23.webp" alt=""
             style="object-position: 25% 65%; transform: scale(2.2);" />
         </div>
         <h3 class="h-card" style="font-size: 13pt; margin: 3mm 0 1mm;">Cocktail debout</h3>
@@ -1080,7 +1080,7 @@ export const catalogueBody = String.raw`
       </div>
       <div>
         <div class="photo-frame" style="aspect-ratio: 4/5;">
-          <img src="/images/catalogue-2026/sources/page-23.png" alt=""
+          <img src="/images/catalogue-2026/sources/page-23.webp" alt=""
             style="object-position: 75% 65%; transform: scale(2.2);" />
         </div>
         <h3 class="h-card" style="font-size: 13pt; margin: 3mm 0 1mm;">Repas assis</h3>
@@ -1107,12 +1107,12 @@ export const catalogueBody = String.raw`
     </div>
 
     <div class="photo-grid cols-3">
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.png" alt="" style="object-position: 20% 18%; transform: scale(2.6);" /></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.png" alt="" style="object-position: 75% 18%; transform: scale(2.6);" /></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.png" alt="" style="object-position: 75% 42%; transform: scale(2.6);" /></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.png" alt="" style="object-position: 22% 55%; transform: scale(2.6);" /></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.png" alt="" style="object-position: 22% 85%; transform: scale(2.6);" /></div>
-      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.png" alt="" style="object-position: 78% 85%; transform: scale(2.6);" /></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.webp" alt="" style="object-position: 20% 18%; transform: scale(2.6);" /></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.webp" alt="" style="object-position: 75% 18%; transform: scale(2.6);" /></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.webp" alt="" style="object-position: 75% 42%; transform: scale(2.6);" /></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.webp" alt="" style="object-position: 22% 55%; transform: scale(2.6);" /></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.webp" alt="" style="object-position: 22% 85%; transform: scale(2.6);" /></div>
+      <div class="thumb"><img src="/images/catalogue-2026/sources/page-24.webp" alt="" style="object-position: 78% 85%; transform: scale(2.6);" /></div>
     </div>
   </div>
   <div class="folio">

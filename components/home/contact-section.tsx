@@ -160,12 +160,12 @@ export function ContactSection({
                 {meta.map((m) => (
                   <li
                     key={m.label}
-                    className="grid grid-cols-[100px_1fr] items-baseline gap-4 border-b border-[var(--rule)] py-4"
+                    className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-4 border-b border-[var(--rule)] py-4"
                   >
                     <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted-ink">
                       {m.label}
                     </span>
-                    <span className="font-serif text-[16px] text-ink">
+                    <span className="font-serif text-[16px] text-ink [overflow-wrap:anywhere]">
                       {m.href ? (
                         <a
                           href={m.href}
