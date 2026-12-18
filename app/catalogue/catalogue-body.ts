@@ -126,7 +126,7 @@ export const catalogueBody = String.raw`
   </div>
   <div class="titles">
     <span class="eyebrow">Un cadre chaleureux et modulable</span>
-    <h1>L'Espace<br/><span class="italic">Events</span></h1>
+    <h2>L'Espace<br/><span class="italic">Events</span></h2>
     <div class="lede">Pensé pour vos moments uniques — 65&nbsp;m², 50 invités, à 30&nbsp;min de Paris</div>
   </div>
   <div class="folio">
@@ -279,7 +279,7 @@ export const catalogueBody = String.raw`
   </div>
   <div class="titles">
     <span class="eyebrow">Dites oui dans un décor qui vous ressemble</span>
-    <h1>Mariages<br/>&amp; <span class="italic">cérémonies</span></h1>
+    <h2>Mariages<br/>&amp; <span class="italic">cérémonies</span></h2>
     <div class="lede">Pack Célébration : Classic · Premium · Prestige — du civil à la cérémonie traditionnelle</div>
   </div>
   <div class="folio">
@@ -354,7 +354,7 @@ export const catalogueBody = String.raw`
     <table class="packs-table" style="margin-top: 4mm;">
       <thead>
         <tr>
-          <th class="row-label">&nbsp;</th>
+          <th class="row-label"><span class="sr-only">Prestation</span></th>
           <th>
             <span class="pack-tag">Pack 01</span>
             Classic
@@ -420,7 +420,7 @@ export const catalogueBody = String.raw`
   </div>
   <div class="titles">
     <span class="eyebrow">Célébrez, nous transformons vos instants en moments inoubliables</span>
-    <h1>Fêtes<br/>&amp; <span class="italic">anniversaires</span></h1>
+    <h2>Fêtes<br/>&amp; <span class="italic">anniversaires</span></h2>
     <div class="lede">Sweet sixteen · EVJF / EVG · baby shower · gender reveal · retraite — tous les âges, toutes les envies</div>
   </div>
   <div class="folio">
@@ -510,7 +510,7 @@ export const catalogueBody = String.raw`
     <table class="packs-table" style="margin-top: 4mm;">
       <thead>
         <tr>
-          <th class="row-label">&nbsp;</th>
+          <th class="row-label"><span class="sr-only">Prestation</span></th>
           <th>
             <span class="pack-tag">Pack 01</span>
             Classic
@@ -574,7 +574,7 @@ export const catalogueBody = String.raw`
   </div>
   <div class="titles">
     <span class="eyebrow">Personnalisez chaque détail, composez votre ambiance</span>
-    <h1>Options<br/>à la <span class="italic">carte</span></h1>
+    <h2>Options<br/>à la <span class="italic">carte</span></h2>
     <div class="lede">Location · mobilier · décoration · thèmes · ambiance · organisation · traiteur · sécurité</div>
   </div>
   <div class="folio">
@@ -995,7 +995,7 @@ export const catalogueBody = String.raw`
   </div>
   <div class="titles">
     <span class="eyebrow">Composez votre ambiance pour tous vos événements</span>
-    <h1>Agencement<br/>de la <span class="italic">salle</span></h1>
+    <h2>Agencement<br/>de la <span class="italic">salle</span></h2>
     <div class="lede">Banquet · cocktail debout · cérémonie · soirée avec piste de danse</div>
   </div>
   <div class="folio">

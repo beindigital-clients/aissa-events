@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { ConsentManageButton } from "./consent-banner";
 import { resolveCta } from "@/lib/sanity/cta";
+import { sanitizeExternalUrl } from "@/lib/safe-url";
 import type { SiteSettingsQueryResult } from "@/sanity.types";
 import { stegaClean } from "@sanity/client/stega";
 
@@ -108,9 +109,9 @@ export function SiteFooter({ settings }: { settings: SiteSettingsQueryResult }) 
 
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-gold-soft">
+              <h2 className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-gold-soft">
                 {col.title}
-              </h4>
+              </h2>
               <ul className="flex flex-col gap-3">
                 {col.links.map((l) => (
                   <li key={l.href + l.label}>
@@ -129,9 +130,9 @@ export function SiteFooter({ settings }: { settings: SiteSettingsQueryResult }) 
           ))}
 
           <div>
-            <h4 className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-gold-soft">
+            <h2 className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-gold-soft">
               {contactTitle}
-            </h4>
+            </h2>
             {phoneDisplay && (
               <p className="text-[14px] leading-[1.8] text-cream/80">
                 <a
@@ -164,13 +165,17 @@ export function SiteFooter({ settings }: { settings: SiteSettingsQueryResult }) 
             )}
             {social.length > 0 && (
               <p className="mt-4 flex flex-wrap gap-x-2 text-[14px] text-cream/80">
-                {social.map((s, i) => {
-                  if (!s?.url) return null;
+                {social
+                  .map((s) => ({ s, href: sanitizeExternalUrl(stegaClean(s?.url)) }))
+                  .filter((entry): entry is { s: NonNullable<typeof entry.s>; href: string } =>
+                    Boolean(entry.s && entry.href),
+                  )
+                  .map(({ s, href }, i) => {
                   return (
-                    <span key={s.url}>
+                    <span key={`${s.url}-${i}`}>
                       {i > 0 && <span className="text-cream/60">·</span>}{" "}
                       <a
-                        href={stegaClean(s.url)}
+                        href={href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="border-b border-cream/30 text-cream transition-colors hover:border-gold-soft"

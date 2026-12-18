@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import {
@@ -157,17 +157,6 @@ export function RealisationsGallery({ data, realisations }: Props) {
     if (lightbox === null || media.length === 0) return;
     setLightbox((lightbox - 1 + media.length) % media.length);
   }, [lightbox, media.length]);
-
-  useEffect(() => {
-    if (lightbox === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") lightboxNext();
-      if (e.key === "ArrowLeft") lightboxPrev();
-      if (e.key === "Escape") setLightbox(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [lightbox, lightboxNext, lightboxPrev]);
 
   // Titre de secours si non configuré dans Sanity
   const displayTitle = title ?? 'Nos réalisations';
@@ -451,6 +440,19 @@ export function RealisationsGallery({ data, realisations }: Props) {
         <DialogContent
           className="flex h-[100dvh] w-screen max-w-none items-center justify-center gap-0 border-0 bg-ink/95 p-0 ring-0 sm:rounded-none"
           showCloseButton={false}
+          // Base UI arrête la propagation des touches du dialogue : un écouteur
+          // sur `window` ne les reçoit jamais, d'où le gestionnaire sur le popup.
+          onKeyDown={(e) => {
+            // Sur une vidéo, les flèches restent celles du lecteur (avance, recul).
+            if ((e.target as HTMLElement).closest("video, input")) return;
+            if (e.key === "ArrowRight") {
+              e.preventDefault();
+              lightboxNext();
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              lightboxPrev();
+            }
+          }}
         >
           {item && lightbox !== null && media[lightbox] && (
             <>

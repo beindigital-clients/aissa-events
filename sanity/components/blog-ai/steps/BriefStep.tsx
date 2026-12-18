@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useClient } from "sanity";
 
 import type { BriefInput } from "@/lib/blog/types";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/env-public";
 
 import { callSuggestKeypoints } from "../api-client";
 import type { StepProps } from "../types";
@@ -35,7 +35,7 @@ const slugify = (str: string) =>
     .replace(/^-|-$/g, "");
 
 export function BriefStep({ state, onUpdate, onNext, onCancel }: StepProps) {
-  const client = useClient({ apiVersion: env.NEXT_PUBLIC_SANITY_API_VERSION });
+  const client = useClient({ apiVersion: publicEnv.NEXT_PUBLIC_SANITY_API_VERSION });
   const brief = state.brief;
 
   const [categories, setCategories] = useState<CategoryOption[]>([]);

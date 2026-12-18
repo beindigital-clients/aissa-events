@@ -1,9 +1,9 @@
 import imageUrlBuilder, { type SanityImageSource } from "@sanity/image-url";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/env-public";
 
 const builder = imageUrlBuilder({
-  projectId: env.NEXT_PUBLIC_SANITY_PROJECT_ID,
-  dataset: env.NEXT_PUBLIC_SANITY_DATASET,
+  projectId: publicEnv.NEXT_PUBLIC_SANITY_PROJECT_ID,
+  dataset: publicEnv.NEXT_PUBLIC_SANITY_DATASET,
 });
 
 export function urlForImage(source: SanityImageSource) {

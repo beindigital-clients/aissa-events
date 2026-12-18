@@ -9,6 +9,7 @@ import {
   processOutboundEcho,
   processOutboundStatus,
 } from "@/lib/whatsapp/processor";
+import { maskContactRef } from "@/lib/whatsapp/mask";
 import { checkMetaWebhookRateLimit } from "@/lib/whatsapp/rate-limit";
 import type { WhatsAppWebhookPayload } from "@/lib/whatsapp/types";
 import {
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
       allowedMessages.push(msg);
     } else {
       console.warn(
-        `[webhook/meta] rate-limit atteint pour ${msg.contactRef} — message ${msg.messageId} ignoré`,
+        `[webhook/meta] rate-limit atteint pour ${maskContactRef(msg.contactRef)} — message ${msg.messageId} ignoré`,
       );
     }
   }

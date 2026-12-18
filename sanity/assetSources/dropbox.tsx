@@ -13,9 +13,9 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Card, Flex, Stack, Text } from "@sanity/ui";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/env-public";
 
-const APP_KEY = env.NEXT_PUBLIC_DROPBOX_APP_KEY;
+const APP_KEY = publicEnv.NEXT_PUBLIC_DROPBOX_APP_KEY;
 const DROPINS_SRC = "https://www.dropbox.com/static/api/2/dropins.js";
 const IMAGE_EXTENSIONS = [
   ".jpg",
@@ -66,11 +66,6 @@ function useDropboxChooser(appKey: string | undefined): boolean {
 
   useEffect(() => {
     if (!appKey || typeof document === "undefined") return;
-    if (window.Dropbox) {
-      setReady(true);
-      return;
-    }
-
     let script = document.getElementById(
       "dropboxjs",
     ) as HTMLScriptElement | null;
@@ -85,7 +80,8 @@ function useDropboxChooser(appKey: string | undefined): boolean {
 
     const handleLoad = () => setReady(Boolean(window.Dropbox));
     script.addEventListener("load", handleLoad);
-    // Filet de sécurité si le script était déjà en cours de chargement.
+    // Le sondage couvre aussi le cas « déjà chargé » (l'état initial est alors vrai) et
+    // le script qui finit de charger entre le rendu et l'effet.
     const poll = window.setInterval(() => {
       if (window.Dropbox) {
         setReady(true);

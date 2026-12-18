@@ -58,7 +58,7 @@ export function RealisationsHero({
             )}
 
             <h1
-              className="hero-rise font-serif text-[56px] leading-[0.92] tracking-[-0.04em] text-ink sm:text-[80px] lg:text-[112px]"
+              className="hero-rise font-serif text-[clamp(44px,15vw,56px)] leading-[0.92] tracking-[-0.04em] text-ink sm:text-[80px] lg:text-[112px]"
               style={{ ...rise(0.05), fontWeight: 300 }}
             >
               {title.split("\n").map((line, i, arr) => (

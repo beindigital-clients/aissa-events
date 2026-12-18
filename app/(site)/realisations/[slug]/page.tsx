@@ -14,6 +14,7 @@ import type {
 } from "@/sanity.types";
 import { safeJsonLd } from "@/lib/seo/json-ld";
 import { urlForImageString } from "@/lib/sanity/image";
+import type { SanityImageSource } from "@sanity/image-url";
 import { env } from "@/env";
 
 import { RealisationDetailHero } from "@/components/realisations/detail-hero";
@@ -60,8 +61,7 @@ export async function generateMetadata({
     realisation.cover && (realisation.cover as { asset?: unknown }).asset
       ? {
           url: urlForImageString(
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            realisation.cover as any,
+            realisation.cover as SanityImageSource,
             { width: 1200, height: 630, quality: 80, format: "jpg" },
           ),
           width: 1200,
@@ -158,8 +158,7 @@ function RealisationJsonLd({
   const coverUrl =
     realisation.cover && (realisation.cover as { asset?: unknown }).asset
       ? urlForImageString(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          realisation.cover as any,
+          realisation.cover as SanityImageSource,
           { width: 1200, height: 630, quality: 80, format: "jpg" },
         )
       : undefined;
