@@ -51,7 +51,7 @@ export function RealisationDetailTestimonial({
             fill="currentColor"
           />
           {testimonial.rating ? (
-            <p className="mb-5 font-mono text-[12px] tracking-[0.32em] text-gold">
+            <p className="mb-5 font-mono text-[12px] tracking-[0.32em] text-gold-deep">
               {"★ ".repeat(testimonial.rating).trim()}
             </p>
           ) : null}

@@ -76,10 +76,16 @@ export function BlogPostList({ posts }: Props) {
                 post={featured}
                 featured
                 index={0}
+                headingAs="h2"
               />
             )}
             {rest.map((post, i) => (
-              <BlogPostCard key={post._id} post={post} index={i + 1} />
+              <BlogPostCard
+                key={post._id}
+                post={post}
+                index={i + 1}
+                headingAs="h2"
+              />
             ))}
           </AnimatePresence>
         </motion.div>

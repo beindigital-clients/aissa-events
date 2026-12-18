@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useInView, useMotionValue, useTransform, animate } from "motion/react";
-import { useEffect, useRef } from "react";
+import { motion } from "motion/react";
 import { Eyebrow } from "./eyebrow";
+import { CountUp } from "@/components/site/count-up";
 import { PortableText } from "@portabletext/react";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import { urlForImageString } from "@/lib/sanity/image";
@@ -11,28 +11,6 @@ import type { HomePageQueryResult, SiteSettingsQueryResult } from "@/sanity.type
 
 type AboutData = NonNullable<HomePageQueryResult>["about"];
 type Founder = NonNullable<SiteSettingsQueryResult>["founder"];
-
-function Counter({ to }: { to: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-  const value = useMotionValue(0);
-  const display = useTransform(value, (v) => Math.round(v).toString());
-
-  useEffect(() => {
-    if (!inView) return;
-    const controls = animate(value, to, {
-      duration: 1.6,
-      ease: [0.16, 1, 0.3, 1],
-    });
-    return () => controls.stop();
-  }, [inView, to, value]);
-
-  return (
-    <span ref={ref}>
-      +<motion.span>{display}</motion.span>
-    </span>
-  );
-}
 
 function extractCounterFromBio(): number | null {
   return null;
@@ -105,7 +83,7 @@ export function About({
                 className="absolute -bottom-8 right-0 rounded-3xl border border-[var(--rule)] bg-cream px-9 py-7 shadow-[0_30px_80px_rgba(44,31,51,0.12)] sm:-right-16"
               >
                 <div className="font-serif text-[56px] italic leading-none text-bordeaux">
-                  <Counter to={counterValue} />
+                  <CountUp value={`+${counterValue}`} />
                 </div>
                 <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.22em] text-muted-ink">
                   Mariages

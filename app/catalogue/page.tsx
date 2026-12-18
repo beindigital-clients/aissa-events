@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 export default function CataloguePage() {
   return (
     <div className="catalogue-shell">
-      <div className="catalogue-toolbar">
+      <header className="catalogue-toolbar">
         <span className="brand">Aïssa Events · Catalogue 2026</span>
         <PrintButton />
-      </div>
-      <div dangerouslySetInnerHTML={{ __html: catalogueBody }} />
+      </header>
+      <main dangerouslySetInnerHTML={{ __html: catalogueBody }} />
     </div>
   );
 }

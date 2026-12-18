@@ -25,10 +25,13 @@ export function BlogPostCard({
   post,
   index = 0,
   featured = false,
+  headingAs: Heading = "h3",
 }: {
   post: Post;
   index?: number;
   featured?: boolean;
+  /** Niveau du titre : h2 quand la liste suit directement le h1, h3 sous un h2. */
+  headingAs?: "h2" | "h3";
 }) {
   const slug = post.slug ?? "";
   const cover = post.cover?.asset
@@ -102,7 +105,7 @@ export function BlogPostCard({
           ) : null}
         </div>
 
-        <h3
+        <Heading
           className={`mt-3 font-serif tracking-[-0.02em] text-ink transition-colors group-hover:text-bordeaux ${
             featured
               ? "text-[28px] leading-[1.1] sm:text-[36px] lg:text-[44px]"
@@ -111,7 +114,7 @@ export function BlogPostCard({
           style={{ fontWeight: 400 }}
         >
           {post.title}
-        </h3>
+        </Heading>
 
         {post.excerpt && (
           <p

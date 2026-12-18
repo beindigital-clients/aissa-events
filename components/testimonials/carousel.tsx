@@ -146,7 +146,7 @@ export function TestimonialsCarousel<T>({
                     className={`block h-2 rounded-full transition-all duration-300 ${
                       i === index
                         ? "w-8 bg-bordeaux"
-                        : "w-2 bg-bordeaux/25 group-hover:bg-bordeaux/50"
+                        : "w-2 bg-bordeaux/60 group-hover:bg-bordeaux/80"
                     }`}
                   />
                 </button>
