@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { startAnalytics, stopAnalytics } from "@/lib/analytics";
+import { removeAssistant } from "@/lib/assistant";
 import {
   CONSENT_KEY,
   browserStorage,
@@ -63,8 +64,8 @@ export function useConsent(): ConsentState {
  * Aligne PostHog et Limova sur un nouveau choix.
  * - PostHog démarre ou s'arrête tout de suite.
  * - Limova se charge par son composant (qui lit le store). Si l'accord est
- *   retiré alors qu'il était chargé, on recharge la page : l'iframe et le
- *   bouton injectés par le script ne se retirent pas autrement.
+ *   retiré alors qu'il était chargé, on retire son script et son iframe sans
+ *   recharger la page : un formulaire en cours de saisie reste intact.
  */
 function applyChoices(
   previous: ConsentChoices | null,
@@ -74,7 +75,7 @@ function applyChoices(
   else stopAnalytics();
 
   if (mayLoadAssistant(previous) && !mayLoadAssistant(next)) {
-    window.location.reload();
+    removeAssistant();
   }
 }
 
@@ -115,4 +116,9 @@ export function choose(choices: ConsentChoices): void {
 
 export function reopenPreferences(): void {
   emit({ ...getSnapshot(), reopened: true });
+}
+
+/** Referme le bandeau rouvert, sans changer le choix enregistré. */
+export function closePreferences(): void {
+  emit({ ...getSnapshot(), reopened: false });
 }

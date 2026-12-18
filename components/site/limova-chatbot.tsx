@@ -1,13 +1,9 @@
 "use client";
 
-import Script from "next/script";
 import { useEffect, useState } from "react";
+import { loadAssistant, removeAssistant } from "@/lib/assistant";
 import { mayLoadAssistant } from "@/lib/consent";
 import { useConsent } from "@/lib/consent-store";
-
-const LIMOVA_SRC =
-  "https://limova-web-sltj.onrender.com/scripts/chatbot-loader.js";
-const LIMOVA_CONNECTION_ID = "9b0b1115-18a7-48b4-a3fb-986a57ca1889";
 
 /** Premier geste du visiteur : défilement, molette, toucher, clic ou touche. */
 const FIRST_GESTURE_EVENTS = [
@@ -33,6 +29,11 @@ const FIRST_GESTURE_EVENTS = [
  * ensuite son propre bouton flottant dans le DOM. Le domaine
  * `limova-web-sltj.onrender.com` est autorisé dans la CSP (`script-src` +
  * `connect-src`), cf. `next.config.ts`.
+ *
+ * Le script est ajouté à la main (`lib/assistant.ts`) plutôt que par `next/script` :
+ * quand le visiteur retire son accord, on enlève le script et l'iframe sans
+ * recharger la page, et un nouvel accord doit pouvoir les remettre. `next/script`
+ * ne réexécute pas un script déjà chargé.
  */
 export function LimovaChatbot() {
   const { ready, choices } = useConsent();
@@ -50,14 +51,13 @@ export function LimovaChatbot() {
     };
   }, []);
 
-  if (!armed || !ready || !mayLoadAssistant(choices)) return null;
+  const allowed = ready && mayLoadAssistant(choices);
 
-  return (
-    <Script
-      id="limova-chatbot-loader"
-      src={LIMOVA_SRC}
-      data-connection-id={LIMOVA_CONNECTION_ID}
-      strategy="lazyOnload"
-    />
-  );
+  useEffect(() => {
+    if (!armed || !allowed) return;
+    loadAssistant();
+    return removeAssistant;
+  }, [armed, allowed]);
+
+  return null;
 }

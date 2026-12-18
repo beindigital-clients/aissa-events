@@ -21,13 +21,15 @@ export default async function SiteLayout({
       >
         Aller au contenu
       </a>
+      {/* Le bandeau est fixe : sa place dans le DOM ne change pas son affichage, mais
+          le met juste après le lien d'évitement dans l'ordre de tabulation, avant l'en-tête. */}
+      <ConsentBanner />
       <SiteHeader settings={settings} />
       <main id="contenu" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
         {children}
       </main>
       <SiteFooter settings={settings} />
       <LimovaChatbot />
-      <ConsentBanner />
       <HashScroller />
     </div>
   );

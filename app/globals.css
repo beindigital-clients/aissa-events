@@ -3,6 +3,15 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Mise en page « large » du bandeau de consentement : bureau, ou téléphone en paysage (peu de hauteur). */
+@custom-variant wide {
+  @media (min-width: 1280px) {
+    @slot;
+  }
+  @media (min-width: 740px) and (max-height: 520px) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -311,5 +320,22 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse {
     animation: none;
+  }
+}
+
+/* Bandeau de consentement ouvert (`data-consent-open` sur <html>) : il occupe le bas de
+   l'écran, les barres d'appel collantes et le bouton du chatbot s'effacent. */
+html[data-consent-open] [data-sticky-cta],
+html[data-consent-open] iframe[src^="https://limova-web-sltj.onrender.com/"] {
+  visibility: hidden !important;
+}
+/* Menu ouvert : le bouton du chatbot (z-index 1000) ne passe pas par-dessus le tiroir. */
+body:has([role="dialog"][data-open]) iframe[src^="https://limova-web-sltj.onrender.com/"] {
+  visibility: hidden !important;
+}
+/* Petit écran : la barre d'appel collante laisse la place du bouton du chatbot à droite. */
+@media (max-width: 520px) {
+  body:has(iframe[src^="https://limova-web-sltj.onrender.com/"]) [data-sticky-cta] {
+    padding-right: 4.75rem;
   }
 }

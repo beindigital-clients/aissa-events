@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ANALYTICS_ENABLED } from "@/lib/analytics";
 import { ASSISTANT_ENABLED, NO_CONSENT, type ConsentChoices } from "@/lib/consent";
-import { choose, reopenPreferences, useConsent } from "@/lib/consent-store";
+import {
+  choose,
+  closePreferences,
+  reopenPreferences,
+  useConsent,
+} from "@/lib/consent-store";
 import { cn } from "@/lib/utils";
 
 const MANAGE_BUTTON_ID = "consent-manage";
@@ -12,7 +17,7 @@ const CONSENT_REQUIRED = ANALYTICS_ENABLED || ASSISTANT_ENABLED;
 
 // Les trois boutons ont exactement le même poids visuel.
 const CHOICE_BUTTON =
-  "inline-flex min-h-11 w-full items-center justify-center sm:w-auto rounded-full border border-ink px-5 py-3 font-sans text-[12px] font-medium uppercase tracking-[0.2em] text-ink transition-colors hover:bg-ink hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordeaux";
+  "inline-flex min-h-11 w-full items-center justify-center sm:w-auto rounded-full border border-ink px-3 sm:px-5 py-3 font-sans text-[12px] font-medium uppercase tracking-[0.2em] text-ink transition-colors hover:bg-ink hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordeaux";
 
 /**
  * Bandeau de consentement aux services tiers : mesure d'audience (PostHog) et
@@ -30,6 +35,14 @@ export function ConsentBanner() {
   }, [visible, reopened]);
 
   if (!visible) return null;
+
+  // Bandeau rouvert, fermé sans changer le choix : le focus revient au pied de page.
+  const dismiss = () => {
+    closePreferences();
+    requestAnimationFrame(() =>
+      document.getElementById(MANAGE_BUTTON_ID)?.focus(),
+    );
+  };
 
   const decide = (next: ConsentChoices) => {
     const wasReopened = reopened;
@@ -53,6 +66,7 @@ export function ConsentBanner() {
       panelRef={ref}
       initial={choices ?? NO_CONSENT}
       onDecide={decide}
+      onDismiss={reopened && choices ? dismiss : undefined}
     />
   );
 }
@@ -61,29 +75,41 @@ function BannerPanel({
   panelRef,
   initial,
   onDecide,
+  onDismiss,
 }: {
   panelRef: React.RefObject<HTMLElement | null>;
   initial: ConsentChoices;
   onDecide: (choices: ConsentChoices) => void;
+  /** Défini seulement quand le bandeau est rouvert : Échap ou « Fermer » le referment. */
+  onDismiss?: () => void;
 }) {
   const [draft, setDraft] = useState<ConsentChoices>(initial);
 
-  // Le bandeau est fixe : sans marge de défilement, un élément qui prend le focus
-  // au clavier peut rester caché derrière lui (WCAG 2.4.11). On réserve sa hauteur
-  // tant qu'il est affiché.
+  // Le bandeau est fixe : sans marge, un élément qui prend le focus au clavier peut
+  // rester caché derrière lui (WCAG 2.4.11). On réserve sa hauteur tant qu'il est
+  // affiché : marge de défilement pour le focus, et espace sous le pied de page pour
+  // que le bas de la page puisse remonter au-dessus du bandeau.
+  // L'attribut `data-consent-open` permet au CSS de dégager le reste de l'écran
+  // (barres d'appel collantes, bouton du chatbot : cf. `app/globals.css`).
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
     const root = document.documentElement;
     const reserve = () => {
-      root.style.scrollPaddingBottom = `${panel.offsetHeight + 24}px`;
+      // Place prise par le bandeau depuis le bas de l'écran, marge du téléphone comprise.
+      const footprint = Math.ceil(window.innerHeight - panel.getBoundingClientRect().top);
+      root.style.scrollPaddingBottom = `${footprint + 24}px`;
+      document.body.style.paddingBottom = `${footprint}px`;
     };
     reserve();
+    root.setAttribute("data-consent-open", "");
     const observer = new ResizeObserver(reserve);
     observer.observe(panel);
     return () => {
       observer.disconnect();
       root.style.removeProperty("scroll-padding-bottom");
+      document.body.style.removeProperty("padding-bottom");
+      root.removeAttribute("data-consent-open");
     };
   }, [panelRef]);
 
@@ -92,15 +118,33 @@ function BannerPanel({
       ref={panelRef}
       tabIndex={-1}
       aria-label="Préférences de confidentialité"
-      className="fixed inset-x-3 bottom-3 z-[60] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-ink/15 bg-cream p-5 text-ink shadow-xl outline-hidden sm:inset-x-0 sm:bottom-0 sm:max-h-[70dvh] sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-14"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && onDismiss) {
+          event.stopPropagation();
+          onDismiss();
+        }
+      }}
+      className="fixed inset-x-3 bottom-3 z-[60] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-ink/15 bg-cream p-4 text-ink shadow-xl outline-hidden sm:inset-x-0 sm:bottom-0 sm:max-h-[70dvh] sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-0 sm:py-5"
     >
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 xl:grid xl:grid-cols-[1fr_auto] xl:items-center xl:gap-x-12">
-        <div className="flex flex-col gap-4">
+      {/* Le remplissage horizontal est dans le conteneur de 1440 px, comme celui du reste du site. */}
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-3 sm:gap-4 sm:px-14 wide:grid wide:grid-cols-[1fr_auto] wide:items-center wide:gap-x-12">
+        <div className="flex flex-col gap-3 sm:gap-4">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-bordeaux">
-              Confidentialité
-            </p>
-            <p className="mt-3 text-[14px] leading-[1.6]">
+            <div className="flex items-center justify-between gap-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-bordeaux">
+                Confidentialité
+              </p>
+              {onDismiss && (
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 font-mono text-[10px] uppercase tracking-[0.28em] text-ink/75 transition-colors hover:text-bordeaux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordeaux"
+                >
+                  Fermer
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-[14px] leading-[1.6] sm:mt-3">
               Sans votre accord, aucun service tiers ne se charge.{" "}
               <Link
                 href="/politique-confidentialite"
@@ -111,7 +155,7 @@ function BannerPanel({
             </p>
           </div>
 
-          <div className="flex flex-col gap-1 xl:flex-row xl:gap-10 xl:[&>div]:flex-1">
+          <div className="flex flex-col gap-1 wide:flex-row wide:gap-10 wide:[&>div]:flex-1">
             {ANALYTICS_ENABLED && (
               <PurposeSwitch
                 id="consent-analytics"
@@ -133,7 +177,7 @@ function BannerPanel({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap xl:w-60 xl:flex-col xl:flex-nowrap">
+        <div className="grid gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-row sm:flex-wrap wide:w-60 wide:flex-col wide:flex-nowrap">
           <button
             type="button"
             className={CHOICE_BUTTON}
@@ -155,7 +199,7 @@ function BannerPanel({
           </button>
           <button
             type="button"
-            className={CHOICE_BUTTON}
+            className={cn(CHOICE_BUTTON, "min-[360px]:col-span-2 sm:col-auto")}
             onClick={() => onDecide(draft)}
           >
             Enregistrer mes choix
