@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { Eyebrow } from "@/components/home/eyebrow";
+import { keepAmountTogether } from "@/lib/format/amount";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import type { EspaceEventsPageQueryResult } from "@/sanity.types";
 
@@ -97,7 +98,7 @@ export function LocationOnly({ data }: { data?: LocationOnlyData }) {
                     {r.hours}
                     {r.hoursNote && (
                       <span className="ml-2 font-mono text-[11px] text-muted-ink">
-                        ({r.hoursNote})
+                        ({keepAmountTogether(r.hoursNote)})
                       </span>
                     )}
                   </td>
@@ -105,7 +106,7 @@ export function LocationOnly({ data }: { data?: LocationOnlyData }) {
                     className="px-6 py-4 text-right font-serif text-[18px] italic text-bordeaux"
                     style={{ fontWeight: 500 }}
                   >
-                    {r.price}
+                    {keepAmountTogether(r.price)}
                   </td>
                 </tr>
               ))}

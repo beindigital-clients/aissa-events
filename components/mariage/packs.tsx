@@ -5,6 +5,7 @@ import { MotionConfig, motion } from "motion/react";
 import { ArrowRight, Check, Plus, Star } from "lucide-react";
 import { Eyebrow } from "@/components/home/eyebrow";
 import { buildContactUrl } from "@/lib/contact/cta-url";
+import { keepAmountTogether } from "@/lib/format/amount";
 import { resolveCta } from "@/lib/sanity/cta";
 import { renderInlineItalic } from "@/lib/sanity/text";
 import type { MariagePageQueryResult } from "@/sanity.types";
@@ -107,15 +108,6 @@ const EXAMPLES = [
     note: "À la carte · 1 coordinatrice présente",
   },
 ];
-
-/**
- * Espaces insécables dans les montants (« 4 500 € ») : sans cela, un prix saisi
- * dans Sanity avec des espaces simples se coupe entre les chiffres sur les
- * cartes étroites (375 et 768 px).
- */
-function keepAmountTogether(text: string): string {
-  return text.replace(/(?<=\d) (?=\d)/g, "\u00a0").replace(/ €/g, "\u00a0€");
-}
 
 function formatPrice(value: number): string {
   return `à partir de ${value.toLocaleString("fr-FR")} €`;
