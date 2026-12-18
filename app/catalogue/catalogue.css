@@ -369,7 +369,7 @@ p, li {
 .section-cover .titles .eyebrow {
   margin-bottom: 5mm;
 }
-.section-cover .titles h1 {
+.section-cover .titles h2 {
   font-family: var(--font-serif, "Fraunces", serif);
   font-style: italic;
   font-weight: 300;

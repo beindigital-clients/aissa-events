@@ -8,7 +8,7 @@ import { runHealthChecks, type HealthStatus } from "@/lib/whatsapp/health";
 import { togglePauseAction } from "./actions";
 
 export const metadata = {
-  title: "Santé de l'assistante — Aïssa Events",
+  title: "Santé de l'assistante",
   robots: { index: false, follow: false },
 };
 
@@ -48,17 +48,11 @@ export default function AgentHealthPage({ searchParams }: PageProps) {
 async function AgentHealthContent({ searchParams }: PageProps) {
   await connection();
   const requiredSecret = process.env.ADMIN_AGENT_HEALTH_SECRET;
+  // Sans secret configuré, la page affiche la même page « introuvable » que pour un mauvais
+  // secret, sans dire quelle variable manque ni comment la poser (information utile à un attaquant).
+  // Le code HTTP peut rester 200 : la page est diffusée en flux dans Suspense.
   if (!requiredSecret) {
-    return (
-      <main style={{ padding: 32, fontFamily: "system-ui", maxWidth: 720, margin: "0 auto" }}>
-        <h1>Page non disponible</h1>
-        <p>
-          Cette page nécessite la variable d&apos;environnement{" "}
-          <code>ADMIN_AGENT_HEALTH_SECRET</code>. Configure-la dans Vercel puis
-          accède à la page avec <code>?secret=&lt;valeur&gt;</code>.
-        </p>
-      </main>
-    );
+    notFound();
   }
 
   const params = await searchParams;

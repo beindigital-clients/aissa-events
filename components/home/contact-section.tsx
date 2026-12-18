@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ import { ParticulierContactForm } from "./particulier-contact-form";
 import { ProContactForm } from "./pro-contact-form";
 import type { HomePageQueryResult, SiteSettingsQueryResult } from "@/sanity.types";
 import { stegaClean } from "@sanity/client/stega";
+import { sanitizeExternalUrl } from "@/lib/safe-url";
 
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
 type Audience = "particulier" | "pro";
@@ -22,6 +23,7 @@ export function ContactSection({
   settings: SiteSettingsQueryResult;
 }) {
   const [audience, setAudience] = useState<Audience>("particulier");
+  const tablistRef = useRef<HTMLDivElement>(null);
 
   if (data?.enabled === false) return null;
   if (!data?.title) return null;
@@ -76,13 +78,11 @@ export function ContactSection({
       label: "Réseaux",
       value: social.map((s) => s?.label || s?.platform).join(" · "),
       links: social
-        .filter((s): s is { platform: typeof s.platform; label: string | null; url: string } =>
-          Boolean(s?.url),
-        )
         .map((s) => ({
-          label: s.label || s.platform || "Lien",
-          href: s.url,
-        })),
+          label: s?.label || s?.platform || "Lien",
+          href: sanitizeExternalUrl(stegaClean(s?.url)),
+        }))
+        .filter((link): link is { label: string; href: string } => link.href !== null),
     });
 
   return (
@@ -160,12 +160,12 @@ export function ContactSection({
                 {meta.map((m) => (
                   <li
                     key={m.label}
-                    className="grid grid-cols-[100px_1fr] items-baseline gap-4 border-b border-[var(--rule)] py-4"
+                    className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-4 border-b border-[var(--rule)] py-4"
                   >
                     <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted-ink">
                       {m.label}
                     </span>
-                    <span className="font-serif text-[16px] text-ink">
+                    <span className="break-words font-serif text-[16px] text-ink">
                       {m.href ? (
                         <a
                           href={m.href}
@@ -206,8 +206,27 @@ export function ContactSection({
           >
             {/* Sélecteur d'audience : Particulier / Professionnel */}
             <div
+              ref={tablistRef}
               role="tablist"
               aria-label="Vous êtes un particulier ou un professionnel ?"
+              onKeyDown={(e) => {
+                // Motif WAI-ARIA des onglets : flèches et Début/Fin déplacent
+                // la sélection et le focus entre les deux onglets.
+                const order: Audience[] = ["particulier", "pro"];
+                const index = order.indexOf(audience);
+                let next: number;
+                if (e.key === "ArrowRight") next = (index + 1) % order.length;
+                else if (e.key === "ArrowLeft")
+                  next = (index - 1 + order.length) % order.length;
+                else if (e.key === "Home") next = 0;
+                else if (e.key === "End") next = order.length - 1;
+                else return;
+                e.preventDefault();
+                setAudience(order[next]);
+                tablistRef.current
+                  ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                  [next]?.focus();
+              }}
               className="mb-8 grid grid-cols-2 gap-1 rounded-full border border-[var(--rule)] bg-cream p-1"
             >
               <AudienceTab
@@ -272,9 +291,13 @@ function AudienceTab({
       id={id}
       aria-selected={active}
       aria-controls={controls}
+      // Un seul onglet est dans l'ordre de tabulation, les flèches font le reste.
+      tabIndex={active ? 0 : -1}
       onClick={onSelect}
       className={cn(
-        "rounded-full px-4 py-3 font-sans text-[11px] font-medium uppercase tracking-[0.18em] transition-all sm:text-[12px]",
+        // Sous 420 px chaque onglet fait moins de 125 px : marges et crénage réduits
+        // pour que « Professionnel » reste dans la pastille.
+        "rounded-full px-2 py-3 font-sans text-[10px] font-medium uppercase tracking-[0.12em] transition-all min-[420px]:px-4 min-[420px]:text-[11px] min-[420px]:tracking-[0.18em] sm:text-[12px]",
         active
           ? "bg-bordeaux text-cream shadow-sm"
           : "text-ink-soft hover:text-ink",

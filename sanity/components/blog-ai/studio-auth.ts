@@ -1,4 +1,4 @@
-import { env } from "@/env";
+import { publicEnv } from "@/lib/env-public";
 
 /**
  * Récupère le jeton de session Sanity de la personne connectée au Studio.
@@ -9,7 +9,7 @@ export function getStudioAuthHeader(): string {
   let token: string | undefined;
   try {
     const raw = window.localStorage.getItem(
-      `__studio_auth_token_${env.NEXT_PUBLIC_SANITY_PROJECT_ID}`,
+      `__studio_auth_token_${publicEnv.NEXT_PUBLIC_SANITY_PROJECT_ID}`,
     );
     token = raw ? (JSON.parse(raw) as { token?: string }).token : undefined;
   } catch {

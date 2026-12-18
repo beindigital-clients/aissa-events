@@ -28,6 +28,7 @@
   --color-plum-card: var(--plum-card);
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
+  --color-gold-deep: var(--gold-deep);
   --color-bordeaux: var(--bordeaux);
   --color-bordeaux-deep: var(--bordeaux-deep);
   --color-sage: var(--sage);
@@ -100,6 +101,8 @@ body {
 
   --gold: #b8924e;
   --gold-soft: #d4b27a;
+  /* Or foncé pour le texte et les étoiles sur fond clair : 4,6:1 sur --cream (--gold fait 2,5:1). */
+  --gold-deep: #876528;
 
   --bordeaux: #3d2549;
   --bordeaux-deep: #2a1733;

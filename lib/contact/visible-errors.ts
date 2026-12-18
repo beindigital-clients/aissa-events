@@ -4,7 +4,7 @@
  * Le serveur renvoie les erreurs de tout l'envoi. Tant que le visiteur ne renvoie
  * rien, elles resteraient affichées même après correction (R3-INT-003). Règle :
  *  - l'erreur d'un champ disparaît dès que le visiteur le modifie (`cleared`) ;
- *  - le message général « Merci de corriger les champs en rouge. » disparaît quand
+ *  - le message général « Merci de corriger les champs signalés. » disparaît quand
  *    plus aucune erreur de champ n'est visible ;
  *  - une erreur sans champ (échec serveur, limite d'envoi) reste affichée.
  * Le prochain envoi renvoie un nouvel état : `cleared` repart de zéro.
