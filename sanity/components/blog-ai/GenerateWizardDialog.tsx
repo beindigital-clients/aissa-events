@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useClient } from "sanity";
 
 import { markdownToPortableText } from "@/lib/blog/markdown-to-portable-text";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/env-public";
 
 import { BriefStep } from "./steps/BriefStep";
 import { GenerationStep } from "./steps/GenerationStep";
@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function GenerateWizardDialog({ docId, onClose }: Props) {
-  const client = useClient({ apiVersion: env.NEXT_PUBLIC_SANITY_API_VERSION });
+  const client = useClient({ apiVersion: publicEnv.NEXT_PUBLIC_SANITY_API_VERSION });
   const [state, setState] = useState<WizardState>(() => loadWizardState(docId) ?? INITIAL_STATE);
   const [injecting, setInjecting] = useState(false);
   const [injectError, setInjectError] = useState<string | null>(null);

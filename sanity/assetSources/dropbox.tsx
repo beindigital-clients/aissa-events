@@ -13,9 +13,9 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Card, Flex, Stack, Text } from "@sanity/ui";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/env-public";
 
-const APP_KEY = env.NEXT_PUBLIC_DROPBOX_APP_KEY;
+const APP_KEY = publicEnv.NEXT_PUBLIC_DROPBOX_APP_KEY;
 const DROPINS_SRC = "https://www.dropbox.com/static/api/2/dropins.js";
 const IMAGE_EXTENSIONS = [
   ".jpg",
