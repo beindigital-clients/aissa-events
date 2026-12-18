@@ -13,16 +13,31 @@ import {
 import { cn } from "@/lib/utils";
 
 const MANAGE_BUTTON_ID = "consent-manage";
+const DETAILS_ID = "consent-details";
 const CONSENT_REQUIRED = ANALYTICS_ENABLED || ASSISTANT_ENABLED;
 
-// Les trois boutons ont exactement le même poids visuel.
+// Les boutons de choix ont exactement le même poids visuel.
 const CHOICE_BUTTON =
   "inline-flex min-h-11 w-full items-center justify-center sm:w-auto rounded-full border border-ink px-3 sm:px-5 py-3 font-sans text-[12px] font-medium uppercase tracking-[0.2em] text-ink transition-colors hover:bg-ink hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordeaux";
 
+// Libellés courts, sans nom de fournisseur ni détail technique : le détail est dans la politique.
+const PURPOSES = {
+  analytics: {
+    id: "consent-analytics",
+    label: "Mesure d'audience",
+    hint: "Pages vues et clics, pour améliorer le site.",
+  },
+  assistant: {
+    id: "consent-assistant",
+    label: "Assistant virtuel",
+    hint: "Un chatbot pour répondre à vos questions.",
+  },
+} as const;
+
 /**
- * Bandeau de consentement aux services tiers : mesure d'audience (PostHog) et
- * assistant virtuel (Limova). Chaque finalité est refusée par défaut. Une
- * finalité n'est proposée que si son service est actif sur le site.
+ * Bandeau de consentement aux services tiers : mesure d'audience et assistant
+ * virtuel. Chaque finalité est refusée par défaut. Une finalité n'est proposée
+ * que si son service est actif sur le site.
  */
 export function ConsentBanner() {
   const { ready, choices, reopened } = useConsent();
@@ -71,19 +86,38 @@ export function ConsentBanner() {
   );
 }
 
-function BannerPanel({
+/**
+ * Contenu du bandeau. Un seul service proposé : une phrase et deux boutons, sans case à
+ * cocher. Plusieurs services : « Tout refuser » / « Tout accepter », et « Personnaliser »
+ * déplie les cases (repliées par défaut, donc hors du DOM et du parcours clavier).
+ */
+export function BannerPanel({
   panelRef,
   initial,
   onDecide,
   onDismiss,
+  analyticsEnabled = ANALYTICS_ENABLED,
+  assistantEnabled = ASSISTANT_ENABLED,
 }: {
   panelRef: React.RefObject<HTMLElement | null>;
   initial: ConsentChoices;
   onDecide: (choices: ConsentChoices) => void;
   /** Défini seulement quand le bandeau est rouvert : Échap ou « Fermer » le referment. */
   onDismiss?: () => void;
+  /** Services proposés. Par défaut, ceux qui sont actifs sur le site. */
+  analyticsEnabled?: boolean;
+  assistantEnabled?: boolean;
 }) {
   const [draft, setDraft] = useState<ConsentChoices>(initial);
+  // Rouvert avec un choix déjà fait : les cases s'affichent pour montrer l'état actuel.
+  const [expanded, setExpanded] = useState(Boolean(onDismiss));
+
+  const several = analyticsEnabled && assistantEnabled;
+  const acceptAll: ConsentChoices = {
+    analytics: analyticsEnabled,
+    assistant: assistantEnabled,
+  };
+  const only = analyticsEnabled ? PURPOSES.analytics : PURPOSES.assistant;
 
   // Le bandeau est fixe : sans marge, un élément qui prend le focus au clavier peut
   // rester caché derrière lui (WCAG 2.4.11). On réserve sa hauteur tant qu'il est
@@ -124,86 +158,119 @@ function BannerPanel({
           onDismiss();
         }
       }}
-      className="fixed inset-x-3 bottom-3 z-[60] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-ink/15 bg-cream p-4 text-ink shadow-xl outline-hidden sm:inset-x-0 sm:bottom-0 sm:max-h-[70dvh] sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-0 sm:py-5"
+      className="fixed inset-x-3 bottom-3 z-[60] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-ink/15 bg-cream p-4 text-ink shadow-xl outline-hidden sm:inset-x-0 sm:bottom-0 sm:max-h-[70dvh] sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-0 sm:py-4"
     >
       {/* Le remplissage horizontal est dans le conteneur de 1440 px, comme celui du reste du site. */}
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-3 sm:gap-4 sm:px-14 wide:grid wide:grid-cols-[1fr_auto] wide:items-center wide:gap-x-12">
-        <div className="flex flex-col gap-3 sm:gap-4">
-          <div>
-            <div className="flex items-center justify-between gap-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-bordeaux">
-                Confidentialité
-              </p>
-              {onDismiss && (
-                <button
-                  type="button"
-                  onClick={onDismiss}
-                  className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 font-mono text-[10px] uppercase tracking-[0.28em] text-ink/75 transition-colors hover:text-bordeaux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordeaux"
-                >
-                  Fermer
-                </button>
-              )}
-            </div>
-            <p className="mt-2 text-[14px] leading-[1.6] sm:mt-3">
-              Sans votre accord, aucun service tiers ne se charge.{" "}
-              <Link
-                href="/politique-confidentialite"
-                className="underline underline-offset-2 hover:text-bordeaux"
-              >
-                En savoir plus
-              </Link>
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-3 sm:px-14 wide:grid wide:grid-cols-[1fr_auto] wide:items-center wide:gap-x-12">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-bordeaux">
+              Confidentialité
             </p>
+            {onDismiss && (
+              <button
+                type="button"
+                onClick={onDismiss}
+                className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 font-mono text-[10px] uppercase tracking-[0.28em] text-ink/75 transition-colors hover:text-bordeaux focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordeaux"
+              >
+                Fermer
+              </button>
+            )}
           </div>
 
-          <div className="flex flex-col gap-1 wide:flex-row wide:gap-10 wide:[&>div]:flex-1">
-            {ANALYTICS_ENABLED && (
+          <p className="text-[14px] leading-[1.5]">
+            Sans votre accord, aucun service tiers ne se charge.{" "}
+            <Link
+              href="/politique-confidentialite"
+              className="underline underline-offset-2 hover:text-bordeaux"
+            >
+              En savoir plus
+            </Link>
+          </p>
+
+          {!several && (
+            <p className="text-[14px] leading-[1.5]">
+              <span className="font-medium">{only.label}</span>{" "}
+              <span className="text-ink/75">{only.hint}</span>
+              {/* Bandeau rouvert : on rappelle le choix enregistré, qu'une case cochée ne montre plus. */}
+              {onDismiss && (
+                <span className="block text-[13px] text-ink/75">
+                  {`Actuellement : ${initial[analyticsEnabled ? "analytics" : "assistant"] ? "accepté" : "refusé"}`}
+                </span>
+              )}
+            </p>
+          )}
+
+          {several && expanded && (
+            <div
+              id={DETAILS_ID}
+              className="flex flex-col gap-1 wide:flex-row wide:gap-10 wide:[&>div]:flex-1"
+            >
               <PurposeSwitch
-                id="consent-analytics"
-                label="Mesure d'audience"
-                hint="PostHog : pages vues et clics, pour améliorer le site."
+                {...PURPOSES.analytics}
                 checked={draft.analytics}
                 onChange={(analytics) => setDraft((d) => ({ ...d, analytics }))}
               />
-            )}
-            {ASSISTANT_ENABLED && (
               <PurposeSwitch
-                id="consent-assistant"
-                label="Assistant virtuel"
-                hint="Un chatbot pour poser vos questions. Il charge un service externe."
+                {...PURPOSES.assistant}
                 checked={draft.assistant}
                 onChange={(assistant) => setDraft((d) => ({ ...d, assistant }))}
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        <div className="grid gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-row sm:flex-wrap wide:w-60 wide:flex-col wide:flex-nowrap">
+        <div
+          className={cn(
+            "grid gap-2 sm:flex sm:flex-row sm:flex-wrap",
+            several
+              ? "min-[360px]:grid-cols-2 wide:w-60 wide:flex-col wide:flex-nowrap"
+              : "grid-cols-2",
+          )}
+        >
           <button
             type="button"
             className={CHOICE_BUTTON}
             onClick={() => onDecide(NO_CONSENT)}
           >
-            Tout refuser
+            {several ? "Tout refuser" : "Refuser"}
           </button>
           <button
             type="button"
             className={CHOICE_BUTTON}
-            onClick={() =>
-              onDecide({
-                analytics: ANALYTICS_ENABLED,
-                assistant: ASSISTANT_ENABLED,
-              })
-            }
+            onClick={() => onDecide(acceptAll)}
           >
-            Tout accepter
+            {several ? "Tout accepter" : "Accepter"}
           </button>
-          <button
-            type="button"
-            className={cn(CHOICE_BUTTON, "min-[360px]:col-span-2 sm:col-auto")}
-            onClick={() => onDecide(draft)}
-          >
-            Enregistrer mes choix
-          </button>
+          {several && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={expanded ? DETAILS_ID : undefined}
+              className={cn(CHOICE_BUTTON, "min-[360px]:col-span-2 sm:col-auto")}
+              onClick={() => {
+                // Au dépliage, le focus va à la première case : sans cela, Tab la saute
+                // (elle est avant le bouton dans le DOM) et file vers « Enregistrer ».
+                if (!expanded) {
+                  requestAnimationFrame(() =>
+                    document.getElementById(PURPOSES.analytics.id)?.focus(),
+                  );
+                }
+                setExpanded((open) => !open);
+              }}
+            >
+              Personnaliser
+            </button>
+          )}
+          {several && expanded && (
+            <button
+              type="button"
+              className={cn(CHOICE_BUTTON, "min-[360px]:col-span-2 sm:col-auto")}
+              onClick={() => onDecide(draft)}
+            >
+              Enregistrer mes choix
+            </button>
+          )}
         </div>
       </div>
     </section>
