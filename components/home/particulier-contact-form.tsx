@@ -12,6 +12,7 @@ import {
 import {
   FieldValuesProvider,
   useFocusAfterSubmit,
+  useClearableErrors,
   TextField,
   TextAreaField,
   SelectField,
@@ -47,9 +48,12 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
     data?.formSuccessMessage || DEFAULT_PARTICULIER_SUCCESS_MESSAGE;
 
   const isSuccess = state.status === "success";
-  const hasFieldErrors = state.status === "error" && Boolean(state.errors);
-  const err = (name: keyof NonNullable<ContactFormState["errors"]>) =>
-    hasFieldErrors ? state.errors?.[name]?.[0] : undefined;
+  const {
+    field: err,
+    hasFieldErrors,
+    generalError,
+    onChange: clearEditedFieldError,
+  } = useClearableErrors(state);
 
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
@@ -93,7 +97,13 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
           )}
         </div>
       ) : (
-        <form ref={formRef} action={formAction} noValidate className="space-y-6">
+        <form
+          ref={formRef}
+          action={formAction}
+          onChange={clearEditedFieldError}
+          noValidate
+          className="space-y-6"
+        >
           {/* Honeypot — caché en CSS, ne doit jamais être rempli par un humain */}
           <div
             aria-hidden="true"
@@ -110,12 +120,12 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
             />
           </div>
 
-          {state.generalError && (
+          {generalError && (
             <div
               role="alert"
               className="rounded-2xl border border-bordeaux/30 bg-bordeaux/5 px-5 py-4 text-[14px] text-bordeaux"
             >
-              {state.generalError}
+              {generalError}
             </div>
           )}
 
@@ -198,8 +208,8 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
               type="checkbox"
               required
               defaultChecked={Boolean(state.values?.consent?.length)}
-              aria-invalid={Boolean(hasFieldErrors && state.errors?.consent?.[0]) || undefined}
-              aria-describedby={hasFieldErrors && state.errors?.consent?.[0] ? "contact-consent-error" : undefined}
+              aria-invalid={Boolean(err("consent")) || undefined}
+              aria-describedby={err("consent") ? "contact-consent-error" : undefined}
               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux"
             />
             <span>
@@ -214,9 +224,9 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
               .
             </span>
           </label>
-          {hasFieldErrors && state.errors?.consent?.[0] && (
+          {err("consent") && (
             <p id="contact-consent-error" className="-mt-3 text-[12px] text-bordeaux">
-              {state.errors.consent[0]}
+              {err("consent")}
             </p>
           )}
 

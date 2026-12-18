@@ -1,7 +1,16 @@
 "use client";
 
-import { createContext, useContext, useEffect, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { SubmittedValues } from "@/lib/contact/form-data";
+import { visibleErrors } from "@/lib/contact/visible-errors";
 
 /**
  * Primitives de champ partagées par les deux formulaires de la section contact
@@ -23,6 +32,38 @@ export const FieldValuesProvider = FieldValuesContext.Provider;
 /** Dernière valeur saisie pour ce champ (ou `undefined` au premier affichage). */
 export function useFieldValue(name: string): string | undefined {
   return useContext(FieldValuesContext)?.[name]?.[0];
+}
+
+const NO_FIELDS: ReadonlySet<string> = new Set();
+
+/**
+ * Erreurs de validation encore affichées (R3-INT-003). Le serveur renvoie les erreurs
+ * de tout l'envoi : sans ce hook, elles restent à l'écran après correction, jusqu'au
+ * prochain envoi. `onChange` va sur le `<form>` : la modification d'un champ retire
+ * son erreur (voir `visibleErrors` pour la règle). Un nouvel envoi renvoie un nouvel
+ * `state`, donc repart de zéro.
+ */
+export function useClearableErrors(state: {
+  status: string;
+  errors?: Partial<Record<string, string[] | undefined>>;
+  generalError?: string;
+}) {
+  const [cleared, setCleared] = useState<{
+    state: unknown;
+    names: ReadonlySet<string>;
+  }>({ state, names: NO_FIELDS });
+  const names = cleared.state === state ? cleared.names : NO_FIELDS;
+
+  const onChange = (event: FormEvent<HTMLFormElement>) => {
+    const name = (event.target as HTMLInputElement).name;
+    if (!name) return;
+    setCleared((previous) => {
+      const base = previous.state === state ? previous.names : NO_FIELDS;
+      return base.has(name) ? previous : { state, names: new Set(base).add(name) };
+    });
+  };
+
+  return { ...visibleErrors(state, names), onChange };
 }
 
 /**
