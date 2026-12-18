@@ -68,17 +68,21 @@ export function stopAnalytics(): void {
 
 /**
  * Efface l'identifiant et les données que PostHog avait enregistrés dans le
- * navigateur (clés `ph_*`, en stockage local et en cookie). On garde la clé
- * `__ph_opt_in_out_*` : c'est elle qui mémorise l'opposition.
+ * navigateur (clés `ph_*`, en stockage local, en stockage de session et en
+ * cookie). On garde la clé `__ph_opt_in_out_*` : c'est elle qui mémorise
+ * l'opposition.
  */
 export function clearAnalyticsTraces(): void {
   if (typeof window === "undefined") return;
-  try {
-    for (const name of Object.keys(window.localStorage)) {
-      if (name.startsWith("ph_")) window.localStorage.removeItem(name);
+  for (const store of ["localStorage", "sessionStorage"] as const) {
+    try {
+      const storage = window[store];
+      for (const name of Object.keys(storage)) {
+        if (name.startsWith("ph_")) storage.removeItem(name);
+      }
+    } catch {
+      // Stockage bloqué : rien à effacer.
     }
-  } catch {
-    // Stockage bloqué : rien à effacer.
   }
   for (const part of document.cookie.split(";")) {
     const name = part.split("=")[0]?.trim();

@@ -13,11 +13,13 @@ export default async function SiteLayout({
 
   return (
     <div className="flex min-h-screen flex-col">
+      {/* Le bandeau est fixe : sa place dans le DOM ne change pas son affichage, mais
+          le met en tête de l'ordre de tabulation, avant l'en-tête. */}
+      <ConsentBanner />
       <SiteHeader settings={settings} />
       <main className="flex flex-1 flex-col">{children}</main>
       <SiteFooter settings={settings} />
       <LimovaChatbot />
-      <ConsentBanner />
     </div>
   );
 }
