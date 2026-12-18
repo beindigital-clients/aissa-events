@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PHONE_INVALID_MESSAGE, isPhoneLike } from "./phone";
+import { requiredString } from "./required-string";
 
 /**
  * Schema de validation du formulaire de contact.
@@ -9,20 +10,9 @@ import { PHONE_INVALID_MESSAGE, isPhoneLike } from "./phone";
  * Les bots remplissent tous les champs, on les détecte comme ça.
  */
 export const ContactFormSchema = z.object({
-  firstName: z
-    .string()
-    .trim()
-    .min(1, "Prénom requis")
-    .max(80, "Prénom trop long"),
-  lastName: z
-    .string()
-    .trim()
-    .min(1, "Nom requis")
-    .max(80, "Nom trop long"),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Email requis")
+  firstName: requiredString("Prénom requis").max(80, "Prénom trop long"),
+  lastName: requiredString("Nom requis").max(80, "Nom trop long"),
+  email: requiredString("Email requis")
     .max(160, "Email trop long")
     .email("Email invalide"),
   phone: z
@@ -32,11 +22,7 @@ export const ContactFormSchema = z.object({
     .refine((value) => value === "" || value.length > 40 || isPhoneLike(value), PHONE_INVALID_MESSAGE)
     .optional()
     .or(z.literal("")),
-  eventType: z
-    .string()
-    .trim()
-    .min(1, "Type d'événement requis")
-    .max(120),
+  eventType: requiredString("Type d'événement requis").max(120),
   eventDate: z
     .string()
     .trim()
@@ -44,7 +30,7 @@ export const ContactFormSchema = z.object({
     .optional()
     .or(z.literal("")),
   message: z
-    .string()
+    .string({ error: "Message requis" })
     .trim()
     .min(10, "Message trop court (10 caractères minimum)")
     .max(5000, "Message trop long (5000 caractères maximum)"),
