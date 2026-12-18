@@ -66,11 +66,6 @@ function useDropboxChooser(appKey: string | undefined): boolean {
 
   useEffect(() => {
     if (!appKey || typeof document === "undefined") return;
-    if (window.Dropbox) {
-      setReady(true);
-      return;
-    }
-
     let script = document.getElementById(
       "dropboxjs",
     ) as HTMLScriptElement | null;
@@ -85,7 +80,8 @@ function useDropboxChooser(appKey: string | undefined): boolean {
 
     const handleLoad = () => setReady(Boolean(window.Dropbox));
     script.addEventListener("load", handleLoad);
-    // Filet de sécurité si le script était déjà en cours de chargement.
+    // Le sondage couvre aussi le cas « déjà chargé » (l'état initial est alors vrai) et
+    // le script qui finit de charger entre le rendu et l'effet.
     const poll = window.setInterval(() => {
       if (window.Dropbox) {
         setReady(true);

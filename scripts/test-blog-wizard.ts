@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+ 
 /**
  * Test end-to-end du wizard blog AI : reproduit exactement les appels que
  * `GenerateWizardDialog.injectIntoSanity` effectue, depuis la racine du

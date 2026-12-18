@@ -140,7 +140,7 @@ export function AltTextInput(props: StringInputProps) {
               Génération…
             </>
           ) : (
-            <>✨ Générer avec l'IA</>
+            <>✨ Générer avec l&apos;IA</>
           )}
         </button>
         {error && (

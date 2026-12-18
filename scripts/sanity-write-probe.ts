@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+ 
 import { config as loadDotenv } from "dotenv";
 loadDotenv({ path: ".env.local" });
 
