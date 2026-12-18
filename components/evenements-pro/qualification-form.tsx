@@ -15,6 +15,7 @@ import {
   FieldValuesProvider,
   useFieldValue,
   useFocusAfterSubmit,
+  useClearableErrors,
 } from "@/components/home/contact-fields";
 import type { EvenementPageQueryResult } from "@/sanity.types";
 
@@ -38,10 +39,16 @@ export function QualificationForm({ data }: { data?: QualifData }) {
   // Focus après envoi (INT-006). Les hooks restent avant le retour anticipé ci-dessous.
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
+  const {
+    field: fieldError,
+    hasFieldErrors,
+    generalError,
+    onChange: clearEditedFieldError,
+  } = useClearableErrors(state);
   useFocusAfterSubmit({
     state,
     isSuccess: state.status === "success",
-    hasFieldErrors: state.status === "error" && Boolean(state.errors),
+    hasFieldErrors,
     formRef,
     successRef,
   });
@@ -54,9 +61,6 @@ export function QualificationForm({ data }: { data?: QualifData }) {
   const budgetRanges = data?.budgetRanges ?? [];
 
   const isSuccess = state.status === "success";
-  const hasFieldErrors = state.status === "error" && Boolean(state.errors);
-  const fieldError = (name: keyof NonNullable<BusinessLeadState["errors"]>) =>
-    hasFieldErrors ? state.errors?.[name]?.[0] : undefined;
 
   const title = t(data?.title, "Parlons de votre prochain événement");
   const intro = t(
@@ -114,7 +118,13 @@ export function QualificationForm({ data }: { data?: QualifData }) {
               </p>
             </div>
           ) : (
-            <form ref={formRef} action={formAction} noValidate className="space-y-6">
+            <form
+              ref={formRef}
+              action={formAction}
+              onChange={clearEditedFieldError}
+              noValidate
+              className="space-y-6"
+            >
               {/* Honeypot anti-bot */}
               <div
                 aria-hidden="true"
@@ -134,12 +144,12 @@ export function QualificationForm({ data }: { data?: QualifData }) {
               {/* Pack d'origine (rempli automatiquement depuis une carte) */}
               <input type="hidden" name="pack" value={pack} readOnly />
 
-              {state.generalError && (
+              {generalError && (
                 <div
                   role="alert"
                   className="rounded-2xl border border-bordeaux/30 bg-bordeaux/5 px-5 py-4 text-[14px] text-bordeaux"
                 >
-                  {state.generalError}
+                  {generalError}
                 </div>
               )}
 
@@ -214,7 +224,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
 
               {/* Consentement */}
               <label htmlFor="biz-consent" className="flex items-start gap-3 text-[12px] leading-[1.55] text-ink-soft">
-                <input id="biz-consent" name="consent" type="checkbox" required defaultChecked={Boolean(state.values?.consent?.length)} aria-invalid={Boolean(hasFieldErrors && state.errors?.consent?.[0]) || undefined} aria-describedby={hasFieldErrors && state.errors?.consent?.[0] ? "biz-consent-error" : undefined} className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux" />
+                <input id="biz-consent" name="consent" type="checkbox" required defaultChecked={Boolean(state.values?.consent?.length)} aria-invalid={Boolean(fieldError("consent")) || undefined} aria-describedby={fieldError("consent") ? "biz-consent-error" : undefined} className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux" />
                 <span>
                   {t(data?.consentText, "J'accepte que mes données soient utilisées pour répondre à ma demande.")}{" "}
                   <a href="/politique-confidentialite" className="underline underline-offset-2 hover:text-bordeaux">
@@ -223,8 +233,8 @@ export function QualificationForm({ data }: { data?: QualifData }) {
                   .
                 </span>
               </label>
-              {hasFieldErrors && state.errors?.consent?.[0] && (
-                <p id="biz-consent-error" className="-mt-3 text-[12px] text-bordeaux">{state.errors.consent[0]}</p>
+              {fieldError("consent") && (
+                <p id="biz-consent-error" className="-mt-3 text-[12px] text-bordeaux">{fieldError("consent")}</p>
               )}
 
               <button
