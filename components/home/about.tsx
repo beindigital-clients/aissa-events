@@ -80,7 +80,7 @@ export function About({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 1, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute -bottom-8 right-0 rounded-3xl border border-[var(--rule)] bg-cream px-9 py-7 shadow-[0_30px_80px_rgba(44,31,51,0.12)] sm:-right-16"
+                className="absolute -bottom-8 right-0 rounded-3xl border border-[var(--rule)] bg-cream px-9 py-7 shadow-[0_30px_80px_rgba(44,31,51,0.12)] sm:-right-12 lg:-right-16"
               >
                 <div className="font-serif text-[56px] italic leading-none text-bordeaux">
                   <CountUp value={`+${counterValue}`} />

@@ -28,6 +28,14 @@ const fadeUp = {
   },
 };
 
+/**
+ * Le sous-titre est l'élément le plus gros du hero (candidat LCP) : il s'anime en CSS
+ * (`.hero-rise`, cf. globals.css), sans attendre l'hydratation. Avec `motion` il sortait
+ * du HTML serveur en `opacity:0` et n'apparaissait qu'une fois React hydraté (PERF-101).
+ */
+const rise = (delay: number) =>
+  ({ "--rise-delay": `${delay}s` }) as React.CSSProperties;
+
 export function EspaceHero({ data }: { data?: HeroData }) {
   if (data?.enabled === false) return null;
   if (!data?.title) return null;
@@ -86,13 +94,12 @@ export function EspaceHero({ data }: { data?: HeroData }) {
             </h1>
 
             {subtitle && (
-              <motion.p
-                variants={fadeUp}
-                className="mt-9 max-w-[480px] font-serif text-[20px] italic leading-[1.5] text-ink-soft sm:text-[22px]"
-                style={{ fontWeight: 300 }}
+              <p
+                className="hero-rise mt-9 max-w-[480px] font-serif text-[20px] italic leading-[1.5] text-ink-soft sm:text-[22px]"
+                style={{ ...rise(0.2), fontWeight: 300 }}
               >
                 {subtitle}
-              </motion.p>
+              </p>
             )}
 
             {ctas.length > 0 && (
@@ -121,8 +128,8 @@ export function EspaceHero({ data }: { data?: HeroData }) {
                         rel={cta.external ? "noopener noreferrer" : undefined}
                         className={
                           isPrimary
-                            ? "group inline-flex items-center gap-2 rounded-full bg-bordeaux px-7 py-4 font-sans text-[12px] font-medium uppercase tracking-[0.18em] text-cream transition-colors hover:bg-bordeaux-deep hover:shadow-[0_18px_42px_rgba(61,37,73,0.32)]"
-                            : "inline-flex items-center gap-2 rounded-full border border-ink px-7 py-4 font-sans text-[12px] font-medium uppercase tracking-[0.18em] text-ink transition-colors hover:bg-ink hover:text-cream"
+                            ? "group inline-flex items-center gap-2 rounded-full bg-bordeaux px-7 py-4 font-sans text-[12px] font-medium uppercase tracking-[0.18em] text-cream transition-colors hover:bg-bordeaux-deep hover:shadow-[0_18px_42px_rgba(61,37,73,0.32)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+                            : "inline-flex items-center gap-2 rounded-full border border-ink px-7 py-4 font-sans text-[12px] font-medium uppercase tracking-[0.18em] text-ink transition-colors hover:bg-ink hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
                         }
                       >
                         {cta.label}

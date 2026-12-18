@@ -11,7 +11,7 @@ export function Marquee({ data }: { data?: MarqueeData }) {
 
   return (
     <div className="relative z-[3] overflow-hidden border-y border-[var(--rule)] bg-cream-soft py-8">
-      <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-20 whitespace-nowrap motion-reduce:w-auto motion-reduce:animate-none motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-x-12 motion-reduce:gap-y-6">
+      <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-20 whitespace-nowrap motion-reduce:w-auto motion-reduce:animate-none motion-reduce:flex-wrap motion-reduce:whitespace-normal motion-reduce:px-6 motion-reduce:justify-center motion-reduce:gap-x-12 motion-reduce:gap-y-6">
         {loop.map((item, i) => (
           <span
             key={`${item}-${i}`}

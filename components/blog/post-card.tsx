@@ -38,10 +38,13 @@ export function BlogPostCard({
     ? urlForImageString(post.cover, { width: featured ? 1600 : 900 })
     : FALLBACK;
   const alt = post.cover?.alt || post.title || "";
+  const aboveTheFold = featured && index === 0;
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 32 }}
+      // Carte visible dès le premier rendu : en `opacity:0` côté serveur, son image
+      // n'apparaîtrait (et ne compterait pour le LCP) qu'après l'hydratation.
+      initial={aboveTheFold ? false : { opacity: 0, y: 32 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{
@@ -65,6 +68,10 @@ export function BlogPostCard({
             src={cover}
             alt={alt}
             fill
+            // L'article à la une est au-dessus de la ligne de flottaison : sans cela l'image
+            // reste en loading="lazy" et devient l'élément LCP (R3-PERF-002).
+            loading={aboveTheFold ? "eager" : undefined}
+            fetchPriority={aboveTheFold ? "high" : undefined}
             sizes={
               featured
                 ? "(max-width: 1024px) 100vw, 60vw"

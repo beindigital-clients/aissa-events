@@ -28,6 +28,14 @@ const fadeUp = {
   },
 };
 
+/**
+ * Le sous-titre est l'élément le plus gros du hero (candidat LCP) : il s'anime en CSS
+ * (`.hero-rise`, cf. globals.css), sans attendre l'hydratation. Avec `motion` il sortait
+ * du HTML serveur en `opacity:0` et n'apparaissait qu'une fois React hydraté (PERF-101).
+ */
+const rise = (delay: number) =>
+  ({ "--rise-delay": `${delay}s` }) as React.CSSProperties;
+
 export function EvenementHero({ data }: { data?: HeroData }) {
   if (data?.enabled === false) return null;
   if (!data?.title) return null;
@@ -87,13 +95,12 @@ export function EvenementHero({ data }: { data?: HeroData }) {
               </h1>
 
               {subtitle && (
-                <motion.p
-                  variants={fadeUp}
-                  className="mt-9 max-w-[480px] font-serif text-[20px] italic leading-[1.5] text-ink-soft sm:text-[22px]"
-                  style={{ fontWeight: 300 }}
+                <p
+                  className="hero-rise mt-9 max-w-[480px] font-serif text-[20px] italic leading-[1.5] text-ink-soft sm:text-[22px]"
+                  style={{ ...rise(0.2), fontWeight: 300 }}
                 >
                   {subtitle}
-                </motion.p>
+                </p>
               )}
 
               {ctas.length > 0 && (

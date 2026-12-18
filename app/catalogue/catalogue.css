@@ -52,6 +52,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: calc(100% - 24px);
   max-width: 210mm;
   margin: 0 auto 24px;
   padding: 10px 18px;
@@ -95,6 +96,8 @@
   page-break-after: always;
   break-after: page;
   box-shadow: 0 6px 30px rgba(44, 31, 51, 0.12);
+  /* Écrans plus étroits qu'une page A4 : voir CataloguePageScale. */
+  zoom: var(--catalogue-zoom, 1);
 }
 
 .page:last-child {
@@ -104,7 +107,7 @@
 
 @media print {
   body { background: transparent; }
-  .page { margin: 0; box-shadow: none; }
+  .page { margin: 0; box-shadow: none; zoom: 1; }
 }
 
 /* ---------- Typography ---------- */
