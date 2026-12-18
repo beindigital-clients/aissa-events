@@ -5,15 +5,24 @@
  * télécharge pas le script et n'envoie aucune requête vers `/ingest`.
  * Ingestion via le reverse-proxy `/ingest` (rewrites dans next.config).
  */
+import { isMeasuredPath } from "@/lib/consent";
+
 type PostHog = typeof import("posthog-js").default;
 
 let started: Promise<PostHog> | null = null;
 
 export const ANALYTICS_ENABLED = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
 
+/** Chemin de la page affichée, ou `/` quand il n'y a pas de navigateur (rendu serveur, tests). */
+function currentPath(): string {
+  return (typeof window !== "undefined" && window.location?.pathname) || "/";
+}
+
 export function startAnalytics(): void {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!key) return;
+  // Pages sans mesure (/studio, /catalogue) : on ne télécharge même pas PostHog.
+  if (!started && !isMeasuredPath(currentPath())) return;
 
   if (!started) {
     const loading = import("posthog-js").then(({ default: posthog }) => {
@@ -24,6 +33,8 @@ export function startAnalytics(): void {
         defaults: "2026-01-30",
         capture_exceptions: true, // Error Tracking (exceptions non gérées)
         debug: process.env.NODE_ENV === "development",
+        // Navigation dans la page vers /studio ou /catalogue : plus aucun événement n'est envoyé.
+        before_send: (event) => (isMeasuredPath(currentPath()) ? event : null),
       });
       return posthog;
     });
