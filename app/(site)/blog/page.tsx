@@ -7,6 +7,10 @@ import type {
   PostsListQueryResult,
 } from "@/sanity.types";
 
+import { JsonLd } from "@/components/seo/json-ld";
+import { webPageJsonLd } from "@/lib/seo/structured-data";
+import { env } from "@/env";
+
 import { BlogIndexHero } from "@/components/blog/index-hero";
 import { BlogPostList } from "@/components/blog/post-list";
 import { BlogEmptyState } from "@/components/blog/empty-state";
@@ -22,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
     seo: data?.seo ?? null,
     fallbackTitle:
-      data?.title ?? "Inspirations & conseils — Aïssa Events",
+      data?.title ?? "Inspirations et conseils | Aïssa Events",
     fallbackDescription:
       data?.intro ??
       "Le journal d'Aïssa Events : inspirations, coulisses, conseils pratiques pour mariages, événements pros et célébrations privées.",
@@ -49,6 +53,15 @@ export default async function BlogPage() {
 
   return (
     <>
+      <JsonLd
+        data={webPageJsonLd({
+          baseUrl: env.NEXT_PUBLIC_SITE_URL,
+          path: PATH,
+          type: "Blog",
+          name: title,
+          description: page?.intro,
+        })}
+      />
       <BlogIndexHero title={title} intro={intro} count={posts.length} />
       {posts.length > 0 ? (
         <BlogPostList posts={posts} />

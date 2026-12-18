@@ -10,6 +10,9 @@ import type {
 } from "@/sanity.types";
 import { buildMetadata } from "@/lib/seo/metadata";
 
+import { JsonLd } from "@/components/seo/json-ld";
+import { webPageJsonLd } from "@/lib/seo/structured-data";
+import { env } from "@/env";
 import { RealisationsHero } from "@/components/realisations/hero";
 import { RealisationsTrustBar } from "@/components/realisations/trust-bar";
 import { RealisationsGallery } from "@/components/realisations/gallery";
@@ -37,8 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const data = await getRealisationsData();
   return buildMetadata({
     seo: data?.seo,
-    fallbackTitle:
-      "Réalisations — Mariages · Événements pro · Célébrations · Aïssa Events",
+    fallbackTitle: "Nos réalisations de mariages et d'événements | Aïssa Events",
     fallbackDescription:
       "Toutes nos réalisations : mariages multi-cérémonies, lancements de marque, soirées clients, séminaires, anniversaires. Une sélection filtrable + 3 études de cas en détail.",
     pathname: PATH,
@@ -60,6 +62,14 @@ export default async function RealisationsPage() {
 
   return (
     <>
+      <JsonLd
+        data={webPageJsonLd({
+          baseUrl: env.NEXT_PUBLIC_SITE_URL,
+          path: PATH,
+          type: "CollectionPage",
+          name: "Nos réalisations",
+        })}
+      />
       <RealisationsHero data={data?.hero} hasCaseStudies={hasCaseStudies} />
       <RealisationsTrustBar data={data?.trustBar} />
       <RealisationsGallery

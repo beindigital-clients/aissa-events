@@ -53,7 +53,7 @@ export async function generateMetadata({
 
   if (!post) {
     return buildMetadata({
-      fallbackTitle: "Article introuvable — Aïssa Events",
+      fallbackTitle: "Article introuvable | Aïssa Events",
       pathname: `/blog/${slug}`,
     });
   }
@@ -64,7 +64,7 @@ export async function generateMetadata({
       ? {
           url: urlForImageString(
             post.cover as SanityImageSource,
-            { width: 1200, height: 630 },
+            { width: 1200, height: 630, quality: 80, format: "jpg" },
           ),
           width: 1200,
           height: 630,
@@ -174,7 +174,7 @@ function ArticleJsonLd({
     post.cover && (post.cover as { asset?: unknown }).asset
       ? urlForImageString(
           post.cover as SanityImageSource,
-          { width: 1200, height: 630 },
+          { width: 1200, height: 630, quality: 80, format: "jpg" },
         )
       : undefined;
 

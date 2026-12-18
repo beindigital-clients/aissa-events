@@ -23,6 +23,24 @@ export type ResolvedCta = {
 const SAFE_EXTERNAL_URL = /^(https?:|mailto:|tel:)/i;
 
 /**
+ * Anciens chemins encore saisis dans le CMS (menu, pied de page, sections) : on pointe
+ * directement vers la page actuelle, sans passer par la redirection 308 (qui empêche
+ * aussi le menu de marquer la page active).
+ */
+const LEGACY_PATHS: Record<string, string> = {
+  "/evenements-pro": "/entreprises",
+  "/espace-emerainville": "/espace-events",
+};
+
+function resolveLegacyPath(path: string): string {
+  const match = /^([^?#]*)(.*)$/.exec(path);
+  const base = match?.[1] ?? path;
+  const rest = match?.[2] ?? "";
+  const replacement = LEGACY_PATHS[base.replace(/\/+$/, "")];
+  return replacement ? `${replacement}${rest}` : path;
+}
+
+/**
  * Valide qu'un chemin interne reste sur le site (commence par "/" mais pas par
  * "//evil.com" ni "\\evil.com") et ne contient pas de schéma exotique.
  */
@@ -33,7 +51,7 @@ function sanitizeInternalPath(path: string | null | undefined): string | null {
   if (path.startsWith("//") || path.startsWith("/\\")) return null;
   // Rejet de tout ce qui ressemble à un schéma (javascript:, data:, etc.)
   if (/^[a-z]+:/i.test(path.slice(1))) return null;
-  return path;
+  return resolveLegacyPath(path);
 }
 
 /**

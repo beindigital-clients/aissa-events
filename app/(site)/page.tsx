@@ -5,6 +5,13 @@ import { homePageQuery } from "@/lib/sanity/queries";
 import type { HomePageQueryResult } from "@/sanity.types";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getSiteSettings } from "@/lib/sanity/site";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  cleanSameAs,
+  organizationJsonLd,
+  webSiteJsonLd,
+} from "@/lib/seo/structured-data";
+import { env } from "@/env";
 
 import { Hero } from "@/components/home/hero";
 import { Marquee } from "@/components/home/marquee";
@@ -43,8 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const data = await getHomeData();
   return buildMetadata({
     seo: data?.seo,
-    fallbackTitle:
-      "Aïssa Events · Agence événementielle à Émerainville (77)",
+    fallbackTitle: "Aïssa Events | Agence événementielle à Émerainville (77)",
     fallbackDescription:
       "Agence événementielle à Émerainville (Seine-et-Marne), depuis 2020. Notre lieu (Espace Events) accueille mariages, baptêmes, anniversaires, henné, événements pros et soirées jusqu'à 50 personnes. Pour les autres formats, nous nous déplaçons partout en Île-de-France. Devis sous 48 h.",
     pathname: "/",
@@ -83,8 +89,14 @@ export default async function HomePage() {
     ),
   };
 
+  const sameAs = cleanSameAs(
+    settings?.social?.items?.map((item) => item.url) ?? [],
+  );
+
   return (
     <>
+      <JsonLd data={organizationJsonLd(env.NEXT_PUBLIC_SITE_URL, sameAs)} />
+      <JsonLd data={webSiteJsonLd(env.NEXT_PUBLIC_SITE_URL)} />
       {order.map((key) => {
         const node = sectionMap[key];
         if (!node) return null;

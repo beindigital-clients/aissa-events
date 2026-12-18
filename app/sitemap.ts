@@ -17,7 +17,6 @@ const STATIC_ROUTES = [
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const now = new Date();
 
   const dynamic = await sanityFetchStatic<SitemapQueryResult>({
     query: sitemapQuery,
@@ -28,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((r) => r.slug)
     .map((r) => ({
       url: `${baseUrl}/realisations/${r.slug}`,
-      lastModified: r._updatedAt ? new Date(r._updatedAt) : now,
+      lastModified: r._updatedAt ? new Date(r._updatedAt) : undefined,
       changeFrequency: "monthly",
       priority: 0.6,
     }));
@@ -37,15 +36,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((p) => p.slug)
     .map((p) => ({
       url: `${baseUrl}/blog/${p.slug}`,
-      lastModified: p._updatedAt ? new Date(p._updatedAt) : now,
+      lastModified: p._updatedAt ? new Date(p._updatedAt) : undefined,
       changeFrequency: "monthly",
       priority: 0.5,
     }));
 
   return [
+    // Pas de lastModified pour les pages statiques : aucune date de modification
+    // fiable n'existe pour elles, et la date du build changerait à chaque déploiement
+    // sans que le contenu change (Google ignore alors le champ).
     ...STATIC_ROUTES.map((r) => ({
       url: `${baseUrl}${r.path}`,
-      lastModified: now,
       changeFrequency: r.changeFrequency,
       priority: r.priority,
     })),

@@ -72,7 +72,7 @@ export function buildMetadata({
     seo?.ogImage && (seo.ogImage as { asset?: unknown }).asset
       ? urlForImageString(
           seo.ogImage as SanityImageSource,
-          { width: 1200, height: 630 },
+          { width: 1200, height: 630, quality: 80, format: "jpg" },
         )
       : null;
 

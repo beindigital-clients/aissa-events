@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOCAL_SITE_URL, resolveSiteUrl } from "./lib/site-url";
 
 const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -74,7 +75,8 @@ const serverSchema = z.object({
 });
 
 const clientSchema = z.object({
-  NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
+  // Pas de défaut ici : `resolveSiteUrl` (lib/site-url.ts) décide du repli selon l'environnement.
+  NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SANITY_PROJECT_ID: z.string().min(1).default("6ue0b6jo"),
   NEXT_PUBLIC_SANITY_DATASET: z.string().min(1).default("production"),
   NEXT_PUBLIC_SANITY_API_VERSION: z.string().min(1).default("2026-05-09"),
@@ -133,7 +135,25 @@ if (!parsedServer.success) {
   throw new Error("Configuration .env serveur invalide.");
 }
 
+// Côté navigateur, la valeur est déjà figée au build : la résolution (et son erreur
+// en production) ne s'applique qu'au serveur, où les variables Vercel sont lisibles.
+const siteUrl = isServer
+  ? resolveSiteUrl({
+      siteUrl: parsedClient.data.NEXT_PUBLIC_SITE_URL,
+      vercelEnv: process.env.VERCEL_ENV,
+      vercelUrl: process.env.VERCEL_URL,
+      nodeEnv: process.env.NODE_ENV,
+    })
+  : { url: parsedClient.data.NEXT_PUBLIC_SITE_URL ?? LOCAL_SITE_URL };
+
+if ("warning" in siteUrl && siteUrl.warning) {
+  console.warn(`⚠️  ${siteUrl.warning}`);
+}
+
 export const env = {
   ...parsedClient.data,
+  NEXT_PUBLIC_SITE_URL: siteUrl.url,
   ...parsedServer.data,
-} as z.infer<typeof clientSchema> & Partial<z.infer<typeof serverSchema>>;
+} as Omit<z.infer<typeof clientSchema>, "NEXT_PUBLIC_SITE_URL"> & {
+  NEXT_PUBLIC_SITE_URL: string;
+} & Partial<z.infer<typeof serverSchema>>;

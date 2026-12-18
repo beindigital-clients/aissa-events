@@ -70,7 +70,7 @@ export function QualificationForm({ data }: { data?: QualifData }) {
 
   return (
     <FieldValuesProvider value={state.values}>
-    <section id="devis" className="scroll-mt-24 bg-cream py-28 sm:py-36">
+    <section id="devis" className="bg-cream py-28 sm:py-36">
       <div className="mx-auto max-w-[900px] px-6 sm:px-10">
         <motion.div
           initial={{ opacity: 0, y: 32 }}

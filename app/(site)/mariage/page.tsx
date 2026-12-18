@@ -38,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
     seo: data?.seo,
     fallbackTitle:
-      "Mariages & Cérémonies — Wedding Planner Diplômée · Aïssa Events",
+      "Mariages et cérémonies, wedding planner | Aïssa Events",
     fallbackDescription:
       "Wedding planning sur mesure : organisation complète ou à la carte. Mariages civils, henné, baptêmes, cérémonies religieuses ou laïques. À l'Espace Events, dans un lieu partenaire ou chez vous. Devis sous 48h.",
     pathname: PATH,

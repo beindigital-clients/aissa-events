@@ -194,6 +194,8 @@ body {
   }
   html {
     @apply font-sans;
+    /* L'en-tête collant (≈ 64–80 px) ne doit pas recouvrir la cible d'une ancre (#contact…). */
+    scroll-padding-top: 5rem;
   }
   ::selection {
     background: var(--bordeaux);
