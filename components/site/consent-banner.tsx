@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ANALYTICS_ENABLED } from "@/lib/analytics";
 import { ASSISTANT_ENABLED, NO_CONSENT, type ConsentChoices } from "@/lib/consent";
 import { choose, reopenPreferences, useConsent } from "@/lib/consent-store";
+import { cn } from "@/lib/utils";
 
 const MANAGE_BUTTON_ID = "consent-manage";
 const CONSENT_REQUIRED = ANALYTICS_ENABLED || ASSISTANT_ENABLED;
@@ -206,14 +207,17 @@ function PurposeSwitch({
 }
 
 /** Lien « Gérer mes cookies » du pied de page : rouvre le bandeau. */
-export function ConsentManageButton() {
+export function ConsentManageButton({ className }: { className?: string }) {
   if (!CONSENT_REQUIRED) return null;
   return (
     <button
       id={MANAGE_BUTTON_ID}
       type="button"
       onClick={reopenPreferences}
-      className="min-h-6 py-1 text-left uppercase transition-colors hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-soft"
+      className={cn(
+        "min-h-6 py-1 text-left uppercase transition-colors hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-soft",
+        className,
+      )}
     >
       Gérer mes cookies
     </button>

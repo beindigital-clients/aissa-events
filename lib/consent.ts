@@ -92,3 +92,18 @@ export function mayLoadAnalytics(choices: ConsentChoices | null): boolean {
 export function mayLoadAssistant(choices: ConsentChoices | null): boolean {
   return choices?.assistant === true;
 }
+
+/**
+ * Pages où la mesure d'audience ne s'exerce jamais, même après accord :
+ *  - `/studio` : l'outil des éditeurs du site, pas une page de visiteurs ;
+ *  - `/catalogue` : un document à imprimer, sans bandeau ni lien « Gérer mes cookies ».
+ * Un visiteur qui accepte ailleurs n'y est donc pas suivi, alors qu'il n'y a aucun moyen
+ * d'y retirer son accord.
+ */
+const UNMEASURED_PREFIXES = ["/studio", "/catalogue"];
+
+export function isMeasuredPath(pathname: string): boolean {
+  return !UNMEASURED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
