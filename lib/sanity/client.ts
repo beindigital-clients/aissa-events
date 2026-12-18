@@ -1,5 +1,5 @@
 import { createClient } from "next-sanity";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/env-public";
 
 /**
  * Client de lecture (CDN, perspective publiée).
@@ -9,9 +9,9 @@ import { env } from "@/env";
  * géré automatiquement par `defineLive` (cf. `lib/sanity/live.ts`).
  */
 export const sanityClient = createClient({
-  projectId: env.NEXT_PUBLIC_SANITY_PROJECT_ID,
-  dataset: env.NEXT_PUBLIC_SANITY_DATASET,
-  apiVersion: env.NEXT_PUBLIC_SANITY_API_VERSION,
+  projectId: publicEnv.NEXT_PUBLIC_SANITY_PROJECT_ID,
+  dataset: publicEnv.NEXT_PUBLIC_SANITY_DATASET,
+  apiVersion: publicEnv.NEXT_PUBLIC_SANITY_API_VERSION,
   useCdn: true,
   perspective: "published",
   // Stega désactivé par défaut. Quand `sanityFetch` détecte le draft mode il

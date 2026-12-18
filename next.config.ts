@@ -1,15 +1,25 @@
 import type { NextConfig } from "next";
 
+// Projet Sanity : sert à limiter l'optimiseur d'images à NOS images (voir `images` plus bas).
+const sanityProjectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "6ue0b6jo";
+const sanityDataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
+
 const securityHeaders = [
+  // Pas de `includeSubDomains` ni de `preload` : ces deux options engagent TOUS les
+  // sous-domaines du domaine (messagerie, outils internes) et la liste de préchargement
+  // des navigateurs est quasi impossible à quitter. À ajouter seulement après décision
+  // explicite sur le domaine définitif.
   {
     key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains; preload",
+    value: "max-age=63072000",
   },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    // `interest-cohort` (FLoC) est abandonné par les navigateurs : retiré.
+    value:
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
   },
 ];
 
@@ -24,15 +34,22 @@ const securityHeaders = [
  * Le studio Sanity (/studio) est exclu : il a besoin de connect/script/img
  * vers de nombreux endpoints Sanity + plugins (cf. config headers ci-dessous).
  */
+// `unsafe-eval` : React l'exige seulement en développement (reconstruction des piles d'appels).
+// La version de production n'en a pas besoin.
+const scriptEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+
 const publicCsp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://limova-web-sltj.onrender.com",
+  `script-src 'self' 'unsafe-inline'${scriptEval} https://limova-web-sltj.onrender.com`,
   "style-src 'self' 'unsafe-inline' https://limova-web-sltj.onrender.com",
   "img-src 'self' data: blob: https://cdn.sanity.io https://image.mux.com https://images.unsplash.com https://limova-web-sltj.onrender.com",
   "font-src 'self' data: https://limova-web-sltj.onrender.com",
   "media-src 'self' https://stream.mux.com",
-  "frame-src https://calendly.com https://*.calendly.com https://stream.mux.com https://limova-web-sltj.onrender.com",
-  "connect-src 'self' https://*.sanity.io https://*.apicdn.sanity.io https://*.upstash.io https://api.hubspot.com https://api.resend.com https://stream.mux.com https://limova-web-sltj.onrender.com wss://limova-web-sltj.onrender.com",
+  // YouTube (version sans cookie) et Vimeo : les deux seuls lecteurs que le lecteur
+  // vidéo des réalisations sait intégrer (components/realisations/video-player.tsx).
+  "frame-src https://calendly.com https://*.calendly.com https://stream.mux.com https://www.youtube-nocookie.com https://player.vimeo.com https://limova-web-sltj.onrender.com",
+  // Upstash, HubSpot et Resend sont appelés depuis le serveur seulement : pas d'accès navigateur.
+  "connect-src 'self' https://*.sanity.io https://*.apicdn.sanity.io https://stream.mux.com https://limova-web-sltj.onrender.com wss://limova-web-sltj.onrender.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -68,16 +85,20 @@ const nextConfig: NextConfig = {
     qualities: [75, 90],
     remotePatterns: [
       {
+        // Seulement les images de NOTRE projet et jeu de données Sanity.
         protocol: "https",
         hostname: "cdn.sanity.io",
+        pathname: `/images/${sanityProjectId}/${sanityDataset}/**`,
       },
       {
         protocol: "https",
         hostname: "image.mux.com",
       },
       {
+        // Photos Unsplash du portfolio d'accueil : chemins de la forme /photo-<id>.
         protocol: "https",
         hostname: "images.unsplash.com",
+        pathname: "/photo-*",
       },
     ],
   },
@@ -114,6 +135,9 @@ const nextConfig: NextConfig = {
         source: "/((?!studio).*)",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // Isole la fenêtre du site des pages tierces qui l'ouvrent (fuite via window.opener),
+          // tout en gardant les popups ouverts par le site (Calendly, connexion).
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
           { key: "Content-Security-Policy", value: publicCsp },
         ],
       },

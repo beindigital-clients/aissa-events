@@ -10,6 +10,7 @@ import { ParticulierContactForm } from "./particulier-contact-form";
 import { ProContactForm } from "./pro-contact-form";
 import type { HomePageQueryResult, SiteSettingsQueryResult } from "@/sanity.types";
 import { stegaClean } from "@sanity/client/stega";
+import { sanitizeExternalUrl } from "@/lib/safe-url";
 
 type ContactData = NonNullable<HomePageQueryResult>["contact"];
 type Audience = "particulier" | "pro";
@@ -76,13 +77,11 @@ export function ContactSection({
       label: "Réseaux",
       value: social.map((s) => s?.label || s?.platform).join(" · "),
       links: social
-        .filter((s): s is { platform: typeof s.platform; label: string | null; url: string } =>
-          Boolean(s?.url),
-        )
         .map((s) => ({
-          label: s.label || s.platform || "Lien",
-          href: s.url,
-        })),
+          label: s?.label || s?.platform || "Lien",
+          href: sanitizeExternalUrl(stegaClean(s?.url)),
+        }))
+        .filter((link): link is { label: string; href: string } => link.href !== null),
     });
 
   return (

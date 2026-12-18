@@ -11,7 +11,7 @@ import { schemaTypes } from "./sanity/schemas";
 import { structure, SINGLETON_TYPES } from "./sanity/structure";
 import { generateArticleAction } from "./sanity/actions/generateArticleAction";
 import { dropboxAssetSource } from "./sanity/assetSources/dropbox";
-import { env } from "./env";
+import { publicEnv } from "./lib/env-public";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -31,7 +31,7 @@ const PAGE_ROUTES = [
 
 const PREVIEW_ORIGIN =
   typeof window === "undefined"
-    ? env.NEXT_PUBLIC_SITE_URL
+    ? (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000")
     : window.location.origin;
 
 export default defineConfig({
@@ -42,8 +42,8 @@ export default defineConfig({
   // font valider côté serveur (voir lib/blog/auth.ts). Sans lui, la connexion
   // par cookie ne donne aucun jeton à envoyer.
   auth: { loginMethod: "token" },
-  projectId: env.NEXT_PUBLIC_SANITY_PROJECT_ID,
-  dataset: env.NEXT_PUBLIC_SANITY_DATASET,
+  projectId: publicEnv.NEXT_PUBLIC_SANITY_PROJECT_ID,
+  dataset: publicEnv.NEXT_PUBLIC_SANITY_DATASET,
   plugins: [
     structureTool({ structure }),
     presentationTool({
@@ -71,7 +71,7 @@ export default defineConfig({
       },
     }),
     muxInput(),
-    ...(isDev ? [visionTool({ defaultApiVersion: env.NEXT_PUBLIC_SANITY_API_VERSION })] : []),
+    ...(isDev ? [visionTool({ defaultApiVersion: publicEnv.NEXT_PUBLIC_SANITY_API_VERSION })] : []),
   ],
   schema: {
     types: schemaTypes,

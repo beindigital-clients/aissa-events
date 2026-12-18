@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { ConsentManageButton } from "./consent-banner";
 import { resolveCta } from "@/lib/sanity/cta";
+import { sanitizeExternalUrl } from "@/lib/safe-url";
 import type { SiteSettingsQueryResult } from "@/sanity.types";
 import { stegaClean } from "@sanity/client/stega";
 
@@ -164,13 +165,17 @@ export function SiteFooter({ settings }: { settings: SiteSettingsQueryResult }) 
             )}
             {social.length > 0 && (
               <p className="mt-4 flex flex-wrap gap-x-2 text-[14px] text-cream/80">
-                {social.map((s, i) => {
-                  if (!s?.url) return null;
+                {social
+                  .map((s) => ({ s, href: sanitizeExternalUrl(stegaClean(s?.url)) }))
+                  .filter((entry): entry is { s: NonNullable<typeof entry.s>; href: string } =>
+                    Boolean(entry.s && entry.href),
+                  )
+                  .map(({ s, href }, i) => {
                   return (
-                    <span key={s.url}>
+                    <span key={`${s.url}-${i}`}>
                       {i > 0 && <span className="text-cream/60">·</span>}{" "}
                       <a
-                        href={stegaClean(s.url)}
+                        href={href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="border-b border-cream/30 text-cream transition-colors hover:border-gold-soft"
