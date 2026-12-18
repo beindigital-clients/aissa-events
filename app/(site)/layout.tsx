@@ -2,6 +2,7 @@ import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { LimovaChatbot } from "@/components/site/limova-chatbot";
 import { ConsentBanner } from "@/components/site/consent-banner";
+import { HashScroller } from "@/components/site/hash-scroller";
 import { getSiteSettings } from "@/lib/sanity/site";
 
 export default async function SiteLayout({
@@ -18,6 +19,7 @@ export default async function SiteLayout({
       <SiteFooter settings={settings} />
       <LimovaChatbot />
       <ConsentBanner />
+      <HashScroller />
     </div>
   );
 }

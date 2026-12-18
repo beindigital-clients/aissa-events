@@ -379,7 +379,7 @@ export function MariagePacks({ data }: { data?: PacksData }) {
                 Repères tarifaires · 3 cas concrets
               </p>
               <Link
-                href="/#contact"
+                href="/realisations"
                 className="hidden items-center gap-1.5 rounded-sm font-mono text-[10.5px] uppercase tracking-[0.22em] text-muted-ink transition-colors hover:text-bordeaux focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordeaux focus-visible:ring-offset-2 focus-visible:ring-offset-cream-soft sm:inline-flex"
               >
                 Voir tous les exemples

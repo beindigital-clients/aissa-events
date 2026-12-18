@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { buildRealisationDescription } from "@/lib/seo/realisation-description";
 import { sanityFetch, sanityFetchStatic } from "@/lib/sanity/fetch";
 import {
   allRealisationSlugsQuery,
@@ -49,7 +50,7 @@ export async function generateMetadata({
 
   if (!realisation) {
     return buildMetadata({
-      fallbackTitle: "Réalisation introuvable — Aïssa Events",
+      fallbackTitle: "Réalisation introuvable | Aïssa Events",
       pathname: `/realisations/${slug}`,
     });
   }
@@ -61,7 +62,7 @@ export async function generateMetadata({
           url: urlForImageString(
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             realisation.cover as any,
-            { width: 1200, height: 630 },
+            { width: 1200, height: 630, quality: 80, format: "jpg" },
           ),
           width: 1200,
           height: 630,
@@ -72,9 +73,13 @@ export async function generateMetadata({
   return buildMetadata({
     seo: realisation.seo ?? null,
     fallbackTitle: realisation.title
-      ? `${realisation.title} — Aïssa Events`
+      ? `${realisation.title} | Aïssa Events`
       : "Aïssa Events",
-    fallbackDescription: realisation.italicSubtitle ?? undefined,
+    fallbackDescription: buildRealisationDescription({
+      title: realisation.title,
+      subtitle: realisation.italicSubtitle,
+      location: realisation.location,
+    }),
     pathname: `/realisations/${slug}`,
     fallbackImage: coverFallback,
   });
@@ -155,7 +160,7 @@ function RealisationJsonLd({
       ? urlForImageString(
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           realisation.cover as any,
-          { width: 1200, height: 630 },
+          { width: 1200, height: 630, quality: 80, format: "jpg" },
         )
       : undefined;
 

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { JsonLd } from "@/components/seo/json-ld";
+import { webPageJsonLd } from "@/lib/seo/structured-data";
+import { env } from "@/env";
 import { sanityFetch } from "@/lib/sanity/fetch";
 import { legalPageQuery } from "@/lib/sanity/queries";
 import type { LegalPageQueryResult } from "@/sanity.types";
@@ -28,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return buildMetadata({
     seo: data?.seo ?? null,
-    fallbackTitle: `${data?.title ?? FALLBACK_TITLE} — Aïssa Events`,
+    fallbackTitle: `${data?.title ?? FALLBACK_TITLE} | Aïssa Events`,
     fallbackDescription:
       "Mentions légales du site d'Aïssa Events, agence événementielle à Émerainville (Seine-et-Marne) : éditeur, hébergeur et propriété intellectuelle.",
     pathname: PATH,
@@ -48,6 +51,14 @@ export default async function MentionsLegalesPage() {
 
   return (
     <>
+      <JsonLd
+        data={webPageJsonLd({
+          baseUrl: env.NEXT_PUBLIC_SITE_URL,
+          path: PATH,
+          type: "WebPage",
+          name: title,
+        })}
+      />
       <section className="relative pt-10 pb-12 sm:pt-28 sm:pb-16">
         <div className="mx-auto max-w-[860px] px-6 sm:px-14">
           <nav

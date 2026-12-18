@@ -907,7 +907,7 @@ export const catalogueBody = String.raw`
           besoins spécifiques. Devis personnalisé sous 48&nbsp;h.
         </p>
       </div>
-      <a class="cta" style="border-color: var(--gold); color: var(--gold); padding: 3mm 6mm; font-family: Manrope; font-size: 8pt; letter-spacing: 0.3em; text-transform: uppercase; text-decoration: none;" href="#">Réserver un appel</a>
+      <a class="cta" style="border-color: var(--gold); color: var(--gold); padding: 3mm 6mm; font-family: Manrope; font-size: 8pt; letter-spacing: 0.3em; text-transform: uppercase; text-decoration: none;" href="/#contact">Réserver un appel</a>
     </div>
   </div>
   <div class="folio">

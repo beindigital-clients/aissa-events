@@ -49,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
     seo: data?.seo,
     fallbackTitle:
-      "Organisation d'événements professionnels en Île-de-France | Aïssa Events",
+      "Événements d'entreprise en Île-de-France | Aïssa Events",
     fallbackDescription:
       "Aïssa Events conçoit, organise et coordonne vos séminaires, afterworks et événements d'entreprise à Émerainville, dans vos locaux ou dans un lieu partenaire en Île-de-France.",
     pathname: PATH,

@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import {
   ConsentBanner,
   ConsentManageButton,
 } from "@/components/site/consent-banner";
 import { NotFoundContent } from "@/components/site/not-found-content";
+
+export const metadata: Metadata = { title: "Page introuvable" };
 
 /**
  * 404 globale (URL ne correspondant à aucune route). Rendue dans le root layout

@@ -36,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const data = await getEspaceData();
   return buildMetadata({
     seo: data?.seo,
-    fallbackTitle: "Espace Events — Le lieu · Émerainville · Aïssa Events",
+    fallbackTitle: "Lieu de réception à Émerainville (77) | Aïssa Events",
     fallbackDescription:
       "Espace Events à Émerainville (77) : un lieu modulable jusqu'à 50 personnes pour mariages civils, cérémonies, anniversaires, baby showers, afterworks. Pack Célébration dès 1 250 €, Pack Fiesta dès 1 000 €, location seule dès 350 €.",
     pathname: PATH,

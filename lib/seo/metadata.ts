@@ -72,7 +72,7 @@ export function buildMetadata({
       ? urlForImageString(
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           seo.ogImage as any,
-          { width: 1200, height: 630 },
+          { width: 1200, height: 630, quality: 80, format: "jpg" },
         )
       : null;
 
