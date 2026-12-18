@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { env } from "@/env";
 import { urlForImageString } from "@/lib/sanity/image";
+import type { SanityImageSource } from "@sanity/image-url";
 import type { Seo } from "@/sanity.types";
 
 /**
@@ -70,8 +71,7 @@ export function buildMetadata({
   const sanityOg =
     seo?.ogImage && (seo.ogImage as { asset?: unknown }).asset
       ? urlForImageString(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          seo.ogImage as any,
+          seo.ogImage as SanityImageSource,
           { width: 1200, height: 630 },
         )
       : null;

@@ -1,4 +1,4 @@
-import { PortableText, type PortableTextComponents } from "@portabletext/react";
+import { PortableText, type PortableTextComponents, type PortableTextProps } from "@portabletext/react";
 import { SanityImage } from "./sanity-image";
 
 const components: PortableTextComponents = {
@@ -71,7 +71,6 @@ const components: PortableTextComponents = {
 export function RichText({ value }: { value: unknown }) {
   if (!value) return null;
   return (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    <PortableText value={value as any} components={components} />
+    <PortableText value={value as PortableTextProps["value"]} components={components} />
   );
 }
