@@ -54,7 +54,7 @@ export async function submitContactForm(
     return {
       status: "error",
       errors: flat,
-      generalError: "Merci de corriger les champs en rouge.",
+      generalError: "Merci de corriger les champs signalés.",
       values: readSubmittedValues(formData),
     };
   }

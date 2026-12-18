@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { Play } from "lucide-react";
 import { urlForImageString } from "@/lib/sanity/image";
+import { safeVideoId, sanitizeExternalUrl } from "@/lib/safe-url";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -29,10 +30,11 @@ function toEmbedUrl(raw: string, autoplay = false): string | null {
 
     // YouTube: youtu.be/<id> ou youtube.com/watch?v=<id>
     if (u.hostname === "youtu.be" || u.hostname.includes("youtube.com")) {
-      const id =
+      const id = safeVideoId(
         u.hostname === "youtu.be"
           ? u.pathname.slice(1)
-          : u.searchParams.get("v") ?? u.pathname.split("/").pop();
+          : u.searchParams.get("v") ?? u.pathname.split("/").pop(),
+      );
       if (!id) return null;
       const params = new URLSearchParams({
         autoplay: autoplay ? "1" : "0",
@@ -48,7 +50,7 @@ function toEmbedUrl(raw: string, autoplay = false): string | null {
 
     // Vimeo: vimeo.com/<id>
     if (u.hostname.includes("vimeo.com")) {
-      const id = u.pathname.split("/").filter(Boolean).pop();
+      const id = safeVideoId(u.pathname.split("/").filter(Boolean).pop());
       if (!id) return null;
       const params = new URLSearchParams({
         autoplay: autoplay ? "1" : "0",
@@ -195,12 +197,14 @@ export function VideoLightboxPlayer({ item }: { item: VideoItem }) {
     );
   }
 
-  // Lien non-reconnu : bouton externe
+  // Lien non-reconnu : bouton externe (seulement si le schéma de l'URL est sûr)
+  const safeHref = sanitizeExternalUrl(item.url);
+  if (!safeHref) return null;
   return (
     <div className="flex flex-col items-center justify-center gap-4 text-cream">
       <Play className="size-16 opacity-50" />
       <a
-        href={item.url}
+        href={safeHref}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-2 rounded-full bg-cream/20 px-6 py-3 text-sm backdrop-blur transition hover:bg-cream/30"

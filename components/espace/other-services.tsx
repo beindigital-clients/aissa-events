@@ -163,7 +163,6 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         className="group relative block overflow-hidden rounded-[28px] border border-cream/12 bg-cream/[0.04] p-10 backdrop-blur-sm transition-colors duration-500 hover:border-gold/40 sm:p-12"
-        aria-label={`${service.titleStart} ${service.titleItalic}`}
       >
         <motion.div
           aria-hidden

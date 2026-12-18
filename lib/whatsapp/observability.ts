@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHmac } from "node:crypto";
+
 import * as Sentry from "@sentry/node";
 
 /**
@@ -53,18 +55,17 @@ export interface LogContext {
 }
 
 /**
- * Hash léger d'un identifiant (numéro / handle) pour Sentry — évite de fuiter
- * la PII directe tout en gardant une dimension de regroupement.
+ * Pseudonymise un identifiant (numéro / handle) pour Sentry : HMAC-SHA-256 tronqué, clé = META_APP_SECRET.
+ * Un hash simple (FNV-1a 32 bits) se retrouvait en essayant tous les numéros ; la clé
+ * secrète empêche ce retour en arrière, et le regroupement par contact reste possible.
  */
 function hashIdent(ident: string | null | undefined): string | undefined {
   if (!ident) return undefined;
-  // Implementation simple FNV-1a 32 bits (Node-side only)
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < ident.length; i++) {
-    hash ^= ident.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return `c_${(hash >>> 0).toString(16)}`;
+  // Sans clé secrète, pas de pseudonyme : une clé publique laisserait retrouver un numéro
+  // (≈10^9 possibilités) en les essayant tous.
+  const key = process.env.META_APP_SECRET;
+  if (!key) return undefined;
+  return `c_${createHmac("sha256", key).update(ident).digest("hex").slice(0, 16)}`;
 }
 
 export function logError(

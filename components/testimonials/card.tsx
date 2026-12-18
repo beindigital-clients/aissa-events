@@ -24,7 +24,7 @@ export function TestimonialCard({ data }: { data: TestimonialCardData }) {
         fill="currentColor"
       />
       {rating > 0 && (
-        <p className="mb-7 font-mono text-[14px] tracking-[0.32em] text-gold">
+        <p className="mb-7 font-mono text-[14px] tracking-[0.32em] text-gold-deep">
           {"★ ".repeat(rating).trim()}
         </p>
       )}

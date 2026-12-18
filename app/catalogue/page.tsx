@@ -24,11 +24,11 @@ export default function CataloguePage() {
         }}
       />
       <CataloguePageScale />
-      <div className="catalogue-toolbar">
+      <header className="catalogue-toolbar">
         <span className="brand">Aïssa Events · Catalogue 2026</span>
         <PrintButton />
-      </div>
-      <div dangerouslySetInnerHTML={{ __html: catalogueBody }} />
+      </header>
+      <main dangerouslySetInnerHTML={{ __html: catalogueBody }} />
     </div>
   );
 }

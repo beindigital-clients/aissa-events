@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PHONE_INVALID_MESSAGE, isPhoneLike } from "./phone";
 import { requiredString } from "./required-string";
+import { SINGLE_LINE_MESSAGE, isSingleLine } from "./single-line";
 
 /**
  * Schéma de validation du formulaire de qualification B2B (page Entreprises).
@@ -11,14 +12,33 @@ import { requiredString } from "./required-string";
  * Champs obligatoires (directives cliente) : coordonnées (entreprise, contact,
  * email, téléphone), type d'événement, effectif, période et budget.
  */
+const tooLong = (max: number) => `Trop long (${max} caractères maximum)`;
+
+/** Champ court facultatif : une seule ligne, sans caractère de contrôle. */
 const optionalString = (max: number) =>
-  z.string().trim().max(max).optional().or(z.literal(""));
+  z
+    .string()
+    .trim()
+    .max(max, tooLong(max))
+    .refine(isSingleLine, SINGLE_LINE_MESSAGE)
+    .optional()
+    .or(z.literal(""));
+
+/** Texte libre facultatif (zone multiligne) : les retours à la ligne sont permis. */
+const optionalText = (max: number) =>
+  z.string().trim().max(max, tooLong(max)).optional().or(z.literal(""));
+
+/** Champ court obligatoire : une seule ligne, sans caractère de contrôle. */
+const requiredLine = (requiredMessage: string, max: number) =>
+  requiredString(requiredMessage)
+    .max(max, "Trop long")
+    .refine(isSingleLine, SINGLE_LINE_MESSAGE);
 
 export const BusinessLeadSchema = z.object({
   // — Coordonnées (obligatoires) —
-  company: requiredString("Nom de l'entreprise requis").max(120, "Trop long"),
+  company: requiredLine("Nom de l'entreprise requis", 120),
   sector: optionalString(120),
-  contactName: requiredString("Nom du contact requis").max(120, "Trop long"),
+  contactName: requiredLine("Nom du contact requis", 120),
   role: optionalString(120),
   email: requiredString("Email requis")
     .max(160, "Email trop long")
@@ -28,21 +48,24 @@ export const BusinessLeadSchema = z.object({
     .refine((value) => value === "" || value.length > 40 || isPhoneLike(value), PHONE_INVALID_MESSAGE),
 
   // — Événement (type / effectif / période obligatoires) —
-  eventType: requiredString("Type d'événement requis").max(120),
-  headcount: requiredString("Nombre de participants requis").max(60),
-  period: requiredString("Date ou période requise").max(120),
+  eventType: requiredLine("Type d'événement requis", 120),
+  headcount: requiredLine("Nombre de participants requis", 60),
+  period: requiredLine("Date ou période requise", 120),
   location: optionalString(160),
   schedule: optionalString(160),
 
   // — Prestations (multi-choix, optionnel) —
-  services: z.array(z.string().trim().max(80)).max(30).optional(),
+  services: z
+    .array(z.string().trim().max(80, tooLong(80)).refine(isSingleLine, SINGLE_LINE_MESSAGE))
+    .max(30, "Trop de prestations sélectionnées")
+    .optional(),
 
   // — Budget (obligatoire) —
-  budget: requiredString("Budget prévisionnel requis").max(120),
+  budget: requiredLine("Budget prévisionnel requis", 120),
 
   // — Contexte (optionnel) —
-  objective: optionalString(2000),
-  notes: optionalString(4000),
+  objective: optionalText(2000),
+  notes: optionalText(4000),
 
   // — Pack d'origine (rempli automatiquement quand on vient d'une carte pack) —
   pack: optionalString(120),
