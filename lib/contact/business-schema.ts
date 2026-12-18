@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PHONE_INVALID_MESSAGE, isPhoneLike } from "./phone";
+import { requiredString } from "./required-string";
 
 /**
  * Schéma de validation du formulaire de qualification B2B (page Entreprises).
@@ -15,27 +16,21 @@ const optionalString = (max: number) =>
 
 export const BusinessLeadSchema = z.object({
   // — Coordonnées (obligatoires) —
-  company: z.string().trim().min(1, "Nom de l'entreprise requis").max(120, "Trop long"),
+  company: requiredString("Nom de l'entreprise requis").max(120, "Trop long"),
   sector: optionalString(120),
-  contactName: z.string().trim().min(1, "Nom du contact requis").max(120, "Trop long"),
+  contactName: requiredString("Nom du contact requis").max(120, "Trop long"),
   role: optionalString(120),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Email requis")
+  email: requiredString("Email requis")
     .max(160, "Email trop long")
     .email("Email invalide"),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Téléphone requis")
+  phone: requiredString("Téléphone requis")
     .max(40, "Numéro trop long")
     .refine((value) => value === "" || value.length > 40 || isPhoneLike(value), PHONE_INVALID_MESSAGE),
 
   // — Événement (type / effectif / période obligatoires) —
-  eventType: z.string().trim().min(1, "Type d'événement requis").max(120),
-  headcount: z.string().trim().min(1, "Nombre de participants requis").max(60),
-  period: z.string().trim().min(1, "Date ou période requise").max(120),
+  eventType: requiredString("Type d'événement requis").max(120),
+  headcount: requiredString("Nombre de participants requis").max(60),
+  period: requiredString("Date ou période requise").max(120),
   location: optionalString(160),
   schedule: optionalString(160),
 
@@ -43,7 +38,7 @@ export const BusinessLeadSchema = z.object({
   services: z.array(z.string().trim().max(80)).max(30).optional(),
 
   // — Budget (obligatoire) —
-  budget: z.string().trim().min(1, "Budget prévisionnel requis").max(120),
+  budget: requiredString("Budget prévisionnel requis").max(120),
 
   // — Contexte (optionnel) —
   objective: optionalString(2000),
