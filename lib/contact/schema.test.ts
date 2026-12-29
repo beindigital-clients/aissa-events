@@ -50,6 +50,11 @@ describe("ContactFormSchema (formulaire Espace Events)", () => {
     assert.equal(ContactFormSchema.safeParse({ ...valid, services: ["Feu d'artifice"] }).success, false);
   });
 
+  it("refuse des prestations en double", () => {
+    const parsed = ContactFormSchema.safeParse({ ...valid, services: ["Traiteur", "Traiteur"] });
+    assert.equal(parsed.success, false);
+  });
+
   it("refuse un nombre de personnes sur plusieurs lignes", () => {
     assert.equal(ContactFormSchema.safeParse({ ...valid, guestCount: "40\nBcc: x@y.z" }).success, false);
   });

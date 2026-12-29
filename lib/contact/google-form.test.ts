@@ -124,6 +124,15 @@ describe("pushLeadToGoogleForm", () => {
     assert.equal(await pushLeadToGoogleForm(lead, config, fetchImpl), "failed");
   });
 
+  it("renvoie « failed » sur une redirection (ex. page de connexion Google)", async () => {
+    const fetchImpl = (async () =>
+      new Response(null, {
+        status: 302,
+        headers: { Location: "https://accounts.google.com/ServiceLogin" },
+      })) as unknown as typeof fetch;
+    assert.equal(await pushLeadToGoogleForm(lead, config, fetchImpl), "failed");
+  });
+
   it("renvoie « failed » sans lever d'erreur si le réseau tombe", async () => {
     const fetchImpl = (async () => {
       throw new Error("réseau");

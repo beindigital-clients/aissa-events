@@ -334,7 +334,10 @@ export function ChoiceGroupField({
                 name={name}
                 value={option}
                 defaultChecked={selected.includes(option)}
-                aria-invalid={Boolean(error) || undefined}
+                // L'état invalide se pose sur la première option seulement : le focus
+                // après erreur (`useFocusAfterSubmit`) la retrouve, sans que le lecteur
+                // d'écran annonce « invalide » pour chaque option du groupe.
+                aria-invalid={(index === 0 && Boolean(error)) || undefined}
                 className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux"
               />
               <span>{option}</span>

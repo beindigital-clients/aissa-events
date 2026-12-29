@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ContactFormData } from "./schema";
 
 /**
- * Enregistre une demande dans le Google Sheet d'Aïcha en postant sur le Google
+ * Enregistre une demande dans le Google Sheet de l'agence en postant sur le Google
  * Form dont il reçoit les réponses (même effet qu'une réponse envoyée depuis le
  * formulaire public : une ligne de plus dans l'onglet « Réponses »). Aucun
  * identifiant de compte Google n'est nécessaire.
@@ -87,7 +87,7 @@ export function buildGoogleFormBody(
   return body;
 }
 
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 5000;
 
 /**
  * Poste la demande sur le Google Form. Ne lève jamais d'erreur : une panne de
@@ -107,9 +107,10 @@ export async function pushLeadToGoogleForm(
       redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    // Google répond 200 (ou une redirection vers la page de confirmation) quand
-    // la réponse est enregistrée, 400 quand une question obligatoire ou un choix manque.
-    const saved = response.ok || (response.status >= 300 && response.status < 400);
+    // Google répond 200 quand la réponse est enregistrée, 400 quand une question
+    // obligatoire ou un choix manque. Une redirection (ex. page de connexion d'un
+    // formulaire réservé) ne prouve rien : elle compte comme un échec.
+    const saved = response.ok;
     if (!saved) console.error("[contact] Google Form a refusé la demande, statut", response.status);
     return saved ? "saved" : "failed";
   } catch (error) {

@@ -197,7 +197,6 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
               label="Nombre de personnes, enfants compris *"
               placeholder="Ex. 40 à 50"
               required
-              inputMode="text"
               error={err("guestCount")}
             />
           </div>

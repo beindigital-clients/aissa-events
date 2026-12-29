@@ -1,7 +1,11 @@
 "use server";
 
 import { headers } from "next/headers";
-import { ContactFormSchema, type ContactFormErrors } from "@/lib/contact/schema";
+import {
+  ContactFormSchema,
+  type ContactFormData,
+  type ContactFormErrors,
+} from "@/lib/contact/schema";
 import { checkContactRateLimit } from "@/lib/contact/rate-limit";
 import {
   isHoneypotTriggered,
@@ -24,7 +28,7 @@ import type { ContactFormState } from "./contact-state";
  *  1. Détection honeypot (champ `website` rempli ou absent → bot, on simule un succès)
  *  2. Parse + validate via Zod
  *  3. Rate-limit Upstash (5/h/IP) — silently disabled si pas configuré
- *  4. Enregistrement dans le Google Sheet d'Aïcha via son Google Form (non bloquant)
+ *  4. Enregistrement dans le Google Sheet de l'agence via son Google Form (non bloquant)
  *     + push HubSpot (optionnel), en parallèle
  *  5. Envoi email Resend (obligatoire), qui annonce si le Sheet a bien reçu la demande
  *  6. Retourne le nouvel état du form
@@ -118,7 +122,7 @@ export async function submitContactForm(
 }
 
 /** Enregistre la demande dans le Sheet ; une configuration invalide compte comme un échec. */
-async function saveToSheet(data: Parameters<typeof pushLeadToGoogleForm>[0]): Promise<SheetStatus> {
+async function saveToSheet(data: ContactFormData): Promise<SheetStatus> {
   try {
     return await pushLeadToGoogleForm(data, parseGoogleFormConfig(process.env));
   } catch (error) {

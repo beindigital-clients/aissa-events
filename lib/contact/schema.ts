@@ -52,7 +52,10 @@ export const ContactFormSchema = z.object({
     .enum(RECEPTION_OPTIONS, { error: "Choix invalide" })
     .optional()
     .or(z.literal("").transform(() => undefined)),
-  services: z.array(z.enum(SERVICE_OPTIONS, { error: "Prestation invalide" })).default([]),
+  services: z
+    .array(z.enum(SERVICE_OPTIONS, { error: "Prestation invalide" }))
+    .refine((list) => new Set(list).size === list.length, "Prestation en double")
+    .default([]),
   message: z
     .string()
     .trim()

@@ -1,6 +1,6 @@
 /**
  * Choix proposés par le formulaire « Espace Events ». Les libellés reprennent
- * mot pour mot ceux du Google Form d'Aïcha : une valeur différente serait
+ * mot pour mot ceux du Google Form de l'agence : une valeur différente serait
  * refusée par le formulaire Google lors de l'enregistrement dans son Sheet.
  */
 export const RECEPTION_OPTIONS = [
