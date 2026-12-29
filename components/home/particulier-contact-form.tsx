@@ -16,7 +16,9 @@ import {
   TextField,
   TextAreaField,
   SelectField,
+  ChoiceGroupField,
 } from "./contact-fields";
+import { RECEPTION_OPTIONS, SERVICE_OPTIONS } from "@/lib/contact/options";
 import {
   DEFAULT_PARTICULIER_SUCCESS_MESSAGE,
   DEFAULT_SUCCESS_TITLE,
@@ -180,21 +182,46 @@ export function ParticulierContactForm({ data }: { data?: ContactData }) {
               error={err("eventType")}
             />
           </div>
-          <TextField
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              idPrefix={PREFIX}
+              name="eventDate"
+              type="date"
+              label="Quelle date souhaitez-vous ? *"
+              required
+              error={err("eventDate")}
+            />
+            <TextField
+              idPrefix={PREFIX}
+              name="guestCount"
+              label="Nombre de personnes, enfants compris *"
+              placeholder="Ex. 40 à 50"
+              required
+              inputMode="text"
+              error={err("guestCount")}
+            />
+          </div>
+          <ChoiceGroupField
             idPrefix={PREFIX}
-            name="eventDate"
-            label="Date envisagée"
-            placeholder="Ex. juin 2026"
-            error={err("eventDate")}
+            name="reception"
+            label="Comment souhaitez-vous accueillir vos invités ?"
+            options={RECEPTION_OPTIONS}
+            error={err("reception")}
+          />
+          <ChoiceGroupField
+            idPrefix={PREFIX}
+            name="services"
+            label="En plus de la salle et du mobilier, quelles prestations vous intéressent ?"
+            options={SERVICE_OPTIONS}
+            multiple
+            error={err("services")}
           />
           <TextAreaField
             idPrefix={PREFIX}
             name="message"
-            label="Votre message *"
-            required
-            minLength={10}
+            label="Une précision à nous transmettre ?"
             maxLength={5000}
-            placeholder="Parlez-nous de votre projet, votre vision, vos envies…"
+            placeholder="Votre projet, vos envies, une contrainte de date…"
             error={err("message")}
           />
 

@@ -10,6 +10,11 @@ import {
 } from "@/lib/contact/form-data";
 import { sendLeadEmail } from "@/lib/contact/resend";
 import { pushLeadToHubspot } from "@/lib/contact/hubspot";
+import {
+  parseGoogleFormConfig,
+  pushLeadToGoogleForm,
+  type SheetStatus,
+} from "@/lib/contact/google-form";
 import type { ContactFormState } from "./contact-state";
 
 /**
@@ -19,8 +24,9 @@ import type { ContactFormState } from "./contact-state";
  *  1. Détection honeypot (champ `website` rempli ou absent → bot, on simule un succès)
  *  2. Parse + validate via Zod
  *  3. Rate-limit Upstash (5/h/IP) — silently disabled si pas configuré
- *  4. Envoi email Resend (obligatoire)
- *  5. Push HubSpot (optionnel — n'échoue pas si manquant)
+ *  4. Enregistrement dans le Google Sheet d'Aïcha via son Google Form (non bloquant)
+ *     + push HubSpot (optionnel), en parallèle
+ *  5. Envoi email Resend (obligatoire), qui annonce si le Sheet a bien reçu la demande
  *  6. Retourne le nouvel état du form
  */
 export async function submitContactForm(
@@ -40,6 +46,9 @@ export async function submitContactForm(
     phone: formData.get("phone"),
     eventType: formData.get("eventType"),
     eventDate: formData.get("eventDate"),
+    guestCount: formData.get("guestCount"),
+    reception: formData.get("reception"),
+    services: formData.getAll("services"),
     message: formData.get("message"),
     consent: formData.get("consent"),
     website: formData.get("website"),
@@ -76,15 +85,22 @@ export async function submitContactForm(
     };
   }
 
-  // 4. Envoi email + push CRM en parallèle
-  const [emailResult, hubspotResult] = await Promise.allSettled([
-    sendLeadEmail(parsed.data),
+  // 4. Sheet + CRM en parallèle. Aucun des deux ne bloque l'envoi de l'e-mail.
+  const [sheetResult, hubspotResult] = await Promise.allSettled([
+    saveToSheet(parsed.data),
     pushLeadToHubspot(parsed.data),
   ]);
+  const sheetStatus: SheetStatus = sheetResult.status === "fulfilled" ? sheetResult.value : "failed";
 
+  // 5. E-mail à l'agence, avec l'état de l'enregistrement dans le Sheet.
   // L'email est obligatoire. Si Resend échoue, on remonte une erreur.
-  if (emailResult.status === "rejected") {
-    console.error("[contact] Resend a échoué :", emailResult.reason);
+  try {
+    await sendLeadEmail(parsed.data, {
+      status: sheetStatus,
+      sheetUrl: process.env.GOOGLE_SHEET_URL,
+    });
+  } catch (error) {
+    console.error("[contact] Resend a échoué :", error);
     return {
       status: "error",
       generalError:
@@ -99,4 +115,14 @@ export async function submitContactForm(
   }
 
   return { status: "success", submittedAt: Date.now() };
+}
+
+/** Enregistre la demande dans le Sheet ; une configuration invalide compte comme un échec. */
+async function saveToSheet(data: Parameters<typeof pushLeadToGoogleForm>[0]): Promise<SheetStatus> {
+  try {
+    return await pushLeadToGoogleForm(data, parseGoogleFormConfig(process.env));
+  } catch (error) {
+    console.error("[contact] Configuration Google Form invalide :", error);
+    return "failed";
+  }
 }

@@ -1,7 +1,19 @@
 import { z } from "zod";
+import { RECEPTION_OPTIONS, SERVICE_OPTIONS } from "./options";
 import { PHONE_INVALID_MESSAGE, isPhoneLike } from "./phone";
 import { requiredString } from "./required-string";
 import { SINGLE_LINE_MESSAGE, isSingleLine } from "./single-line";
+
+/** Vrai si `AAAA-MM-JJ` désigne un jour qui existe (refuse le 30 février). */
+function isRealDate(value: string): boolean {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
 
 /**
  * Schema de validation du formulaire de contact.
@@ -30,18 +42,23 @@ export const ContactFormSchema = z.object({
   eventType: requiredString("Type d'événement requis")
     .max(120, "Type d'événement trop long")
     .refine(isSingleLine, SINGLE_LINE_MESSAGE),
-  eventDate: z
+  eventDate: requiredString("Date requise")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide")
+    .refine(isRealDate, "Date invalide"),
+  guestCount: requiredString("Nombre de personnes requis")
+    .max(40, "Nombre de personnes trop long")
+    .refine(isSingleLine, SINGLE_LINE_MESSAGE),
+  reception: z
+    .enum(RECEPTION_OPTIONS, { error: "Choix invalide" })
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+  services: z.array(z.enum(SERVICE_OPTIONS, { error: "Prestation invalide" })).default([]),
+  message: z
     .string()
     .trim()
-    .max(80, "Date trop longue")
-    .refine(isSingleLine, SINGLE_LINE_MESSAGE)
+    .max(5000, "Message trop long (5000 caractères maximum)")
     .optional()
     .or(z.literal("")),
-  message: z
-    .string({ error: "Message requis" })
-    .trim()
-    .min(10, "Message trop court (10 caractères minimum)")
-    .max(5000, "Message trop long (5000 caractères maximum)"),
   consent: z
     .union([z.literal("on"), z.literal("true"), z.literal(true)], {
       message: "Vous devez accepter la politique de confidentialité",

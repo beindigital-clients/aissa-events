@@ -2,7 +2,7 @@ import "server-only";
 import { Resend } from "resend";
 import type { ContactFormData } from "./schema";
 import type { BusinessLeadData } from "./business-schema";
-import { buildLeadEmailHtml, buildLeadEmailText } from "./email-template";
+import { buildLeadEmailHtml, buildLeadEmailText, type SheetNotice } from "./email-template";
 import {
   buildBusinessLeadEmailHtml,
   buildBusinessLeadEmailText,
@@ -18,7 +18,10 @@ import {
  *
  * Si RESEND_API_KEY est manquant, lance une erreur explicite (mode "non configuré").
  */
-export async function sendLeadEmail(data: ContactFormData): Promise<{ id: string } | null> {
+export async function sendLeadEmail(
+  data: ContactFormData,
+  sheet: SheetNotice,
+): Promise<{ id: string } | null> {
   const apiKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.RESEND_FROM_EMAIL ?? "contact@aissaevents.com";
   const toEmail = process.env.RESEND_TO_EMAIL ?? "contact@aissaevents.com";
@@ -38,8 +41,8 @@ export async function sendLeadEmail(data: ContactFormData): Promise<{ id: string
     to: [toEmail],
     replyTo: data.email,
     subject,
-    html: buildLeadEmailHtml(data),
-    text: buildLeadEmailText(data),
+    html: buildLeadEmailHtml(data, sheet),
+    text: buildLeadEmailText(data, sheet),
   });
 
   if (error) {
