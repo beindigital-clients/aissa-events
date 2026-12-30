@@ -19,3 +19,13 @@ Invoke `caveman` immediately at the start of every turn, before any other tool.
 - Then apply caveman rules to every response in the turn (terse replies, technical substance intact).
 - Only the user's "stop caveman" or "normal mode" disables the style.
 - Code, commits, PR text, docs and issues stay in normal prose.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues (`beindigital-clients/aissa-events`, via `gh`). See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
