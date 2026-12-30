@@ -34,6 +34,11 @@ export function useFieldValue(name: string): string | undefined {
   return useContext(FieldValuesContext)?.[name]?.[0];
 }
 
+/** Toutes les valeurs saisies pour un champ à choix multiples (cases à cocher). */
+export function useFieldValues(name: string): string[] {
+  return useContext(FieldValuesContext)?.[name] ?? [];
+}
+
 const NO_FIELDS: ReadonlySet<string> = new Set();
 
 /**
@@ -282,5 +287,69 @@ export function SelectField({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Groupe de choix : une seule réponse (boutons radio) ou plusieurs (cases à cocher).
+ * Un `<fieldset>` + `<legend>` annonce la question aux lecteurs d'écran.
+ */
+export function ChoiceGroupField({
+  idPrefix,
+  name,
+  label,
+  options,
+  multiple = false,
+  error,
+}: {
+  idPrefix: string;
+  name: string;
+  label: string;
+  options: readonly string[];
+  multiple?: boolean;
+  error?: string;
+}) {
+  const id = `${idPrefix}-${name}`;
+  const selected = useFieldValues(name);
+  return (
+    <fieldset
+      aria-describedby={error ? `${id}-error` : undefined}
+      className="m-0 min-w-0 border-0 p-0"
+    >
+      <legend className="mb-3 block font-mono text-[9px] uppercase tracking-[0.22em] text-muted-ink">
+        {label}
+      </legend>
+      <div className="space-y-2.5">
+        {options.map((option, index) => {
+          const optionId = `${id}-${index}`;
+          return (
+            <label
+              key={`${option}-${selected.includes(option)}`}
+              htmlFor={optionId}
+              className="flex cursor-pointer items-start gap-3 text-[14px] leading-[1.45] text-ink"
+            >
+              <input
+                id={optionId}
+                type={multiple ? "checkbox" : "radio"}
+                name={name}
+                value={option}
+                defaultChecked={selected.includes(option)}
+                // L'état invalide se pose sur la première option seulement : le focus
+                // après erreur (`useFocusAfterSubmit`) la retrouve, sans que le lecteur
+                // d'écran annonce « invalide » pour chaque option du groupe.
+                aria-invalid={(index === 0 && Boolean(error)) || undefined}
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-bordeaux"
+              />
+              <span>{option}</span>
+            </label>
+          );
+        })}
+      </div>
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-[12px] text-bordeaux">
+          {error}
+        </p>
+      )}
+    </fieldset>
   );
 }

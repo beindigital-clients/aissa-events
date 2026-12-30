@@ -11,6 +11,12 @@ const serverSchema = z.object({
   RESEND_FROM_EMAIL: z.string().email().default("contact@aissaevents.com"),
   RESEND_TO_EMAIL: z.string().email().default("contact@aissaevents.com"),
 
+  // Enregistrement des demandes « Espace Events » dans le Google Sheet d'Aïcha, via son
+  // Google Form (voir lib/contact/google-form.ts). Absentes : enregistrement désactivé.
+  GOOGLE_FORM_URL: z.string().url().optional(),
+  GOOGLE_FORM_ENTRIES: z.string().min(1).optional(),
+  GOOGLE_SHEET_URL: z.string().url().optional(),
+
   HUBSPOT_PRIVATE_APP_TOKEN: z.string().min(1).optional(),
   HUBSPOT_PORTAL_ID: z.string().min(1).optional(),
   HUBSPOT_PIPELINE_ID: z.string().min(1).optional(),
