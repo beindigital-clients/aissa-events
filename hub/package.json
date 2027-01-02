@@ -1,0 +1,62 @@
+{
+  "name": "aissa-events-hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "codegen": "node scripts/codegen.mjs",
+    "lint": "eslint .",
+    "typecheck": "node scripts/codegen.mjs && tsc --noEmit -p convex/tsconfig.json && tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test --trace off",
+    "essai": "tsx scripts/essai.ts",
+    "check": "pnpm typecheck && pnpm lint && pnpm test"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^6.0.4",
+    "@fontsource-variable/geist": "^6.0.2",
+    "@react-pdf/renderer": "^4.9.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "convex": "^1.52.0",
+    "date-fns": "^4.4.0",
+    "lucide-react": "^1.98.0",
+    "next": "16.4.5",
+    "radix-ui": "^1.10.1",
+    "react": "19.2.4",
+    "react-day-picker": "^10.0.3",
+    "react-dom": "19.2.4",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "convex-test": "^0.0.76",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.4.5",
+    "jose": "^6.3.1",
+    "shadcn": "^4.24.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.4"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.28.0"
+}

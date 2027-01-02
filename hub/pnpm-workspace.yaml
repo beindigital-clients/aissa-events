@@ -1,0 +1,8 @@
+packages:
+  - "."
+onlyBuiltDependencies:
+  - esbuild
+  - electron
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
