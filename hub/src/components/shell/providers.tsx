@@ -12,7 +12,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <HubProvider url={convexUrl}>
       <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-      <Toaster position="bottom-center" closeButton />
+      <Toaster position="bottom-center" closeButton mobileOffset={{ bottom: 84, left: 16, right: 16 }} />
     </HubProvider>
   );
 }

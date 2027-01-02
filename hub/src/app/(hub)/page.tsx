@@ -1,5 +1,6 @@
-"use client";
-import { Page, PageHeader } from "@/components/kit";
-export default function Home() {
-  return <Page><PageHeader title="Accueil" /></Page>;
+import { Home } from "@/features/home/home";
+
+export const metadata = { title: "Accueil" };
+export default function HomePage() {
+  return <Home />;
 }

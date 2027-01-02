@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { DEFAULT_SETTINGS } from "../../shared/defaults";
-import { formatCents } from "../../shared/money";
+import { fillClause } from "../../shared/quotes";
 
 export type SettingsDoc = Omit<Doc<"settings">, "_id" | "_creationTime">;
 
@@ -19,5 +19,5 @@ export const companyOf = (s: SettingsDoc) => ({
 export const filledClauses = (s: SettingsDoc, q: { balanceDays: number; cautionCents: number }): SettingsDoc["clauses"] =>
   s.clauses.map((c) => ({
     ...c,
-    body: c.body.replaceAll("{{solde_jours}}", String(q.balanceDays)).replaceAll("{{capacite}}", String(s.capacity)).replaceAll("{{heure_sup}}", formatCents(s.extraHourCents)).replaceAll("{{caution}}", formatCents(q.cautionCents)),
+    body: fillClause(c.body, { balanceDays: q.balanceDays, cautionCents: q.cautionCents, capacity: s.capacity, extraHourCents: s.extraHourCents }),
   }));

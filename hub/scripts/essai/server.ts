@@ -13,6 +13,7 @@ import { ConvexError, convexToJson, jsonToConvex, type JSONValue, type Value } f
 import { WebSocketServer, type WebSocket } from "ws";
 import schema from "../../convex/schema";
 import { verifyIdentity } from "../../convex/lib/authCore";
+import { createFakeSanity, sanityEnv, startingDocs } from "./sanity";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "convex");
 type Kind = "query" | "mutation" | "action";
@@ -33,8 +34,9 @@ export async function startServer(opts: { port: number; appUrl: string; env?: Re
   Object.assign(process.env, {
     CONVEX_SITE_URL: origin, CONVEX_CLOUD_URL: origin, APP_URL: opts.appUrl,
     ...(opts.mail === false ? {} : { RESEND_API_KEY: "essai", EMAIL_FROM: "Aïssa Events <essai@example.invalid>", MAIL_CAPTURE_URL: `${origin}/__mail` }),
-    ...opts.env,
+    ...sanityEnv(origin), ...opts.env,
   });
+  const sanity = createFakeSanity(await startingDocs());
 
   // ---------------------------------------------------------------- fonctions
   let dirty = false;
@@ -70,6 +72,7 @@ export async function startServer(opts: { port: number; appUrl: string; env?: Re
   const reset = async (seed: string | null | undefined) => {
     t = convexTest(schema, modules as never);
     mails.length = 0;
+    sanity.reset();
     if (seed) await t.mutation(makeFunctionReference<"mutation">(seed) as never, ...([{}] as never));
     dirty = true;
   };
@@ -163,6 +166,12 @@ export async function startServer(opts: { port: number; appUrl: string; env?: Re
         const { seed } = JSON.parse((await body(req)).toString() || "{}") as { seed?: string | null };
         await reset(seed);
         return json(res, 200, { ok: true });
+      }
+      // faux Sanity et faux site public
+      if (url.pathname.startsWith("/__sanity/") || /^\/__site(\/|$)/.test(url.pathname)) {
+        const auth = req.headers.authorization;
+        const r = url.pathname.startsWith("/__site") ? sanity.site(req.method ?? "GET", url.pathname.slice("/__site".length) || "/", auth) : await sanity.handle(req.method ?? "GET", url.pathname.slice("/__sanity".length), auth, new Uint8Array(await body(req)), req.headers["content-type"]);
+        return void res.writeHead(r.status, { ...CORS, "Content-Type": r.type }).end(r.body);
       }
       if (url.pathname === "/__run") {
         const { path, kind, args } = JSON.parse((await body(req)).toString()) as { path: string; kind: Kind; args?: JSONValue };

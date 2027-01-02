@@ -22,15 +22,22 @@ export const run = publicMutation({
         throw fail(op.table === "emails" ? "Le message est déjà parti : cette action ne peut plus être annulée." : "Une autre modification a eu lieu depuis : cette action ne peut plus être annulée.");
       }
     }
+    // une fiche effacée revient avec un nouvel identifiant : les fiches qui la citent le reprennent
+    const renamed = new Map<string, string>();
+    const before = (op: UndoOp): Record<string, Value> => {
+      let text = JSON.stringify(op.before);
+      for (const [from, to] of renamed) text = text.replaceAll(`"${from}"`, `"${to}"`);
+      const doc = { ...(jsonToConvex(JSON.parse(text) as JSONValue) as Record<string, Value>) };
+      delete doc._id;
+      delete doc._creationTime;
+      return doc;
+    };
+    const gone = ops.filter((op) => op.before !== null && op.after === null);
+    for (const op of gone) renamed.set(op.id, await db.insert(op.table, before(op)));
+    if (gone.length > 1) for (const op of gone) await db.replace(renamed.get(op.id)!, before(op));
     for (const op of [...ops].reverse()) {
       if (op.before === null) await db.delete(op.id);
-      else {
-        const { _id, _creationTime, ...doc } = jsonToConvex(op.before as JSONValue) as Record<string, Value>;
-        void _id;
-        void _creationTime;
-        if (op.after === null) await db.insert(op.table, doc);
-        else await db.replace(op.id, doc);
-      }
+      else if (op.after !== null) await db.replace(op.id, before(op));
     }
     await ctx.db.delete(undoId);
     return null;

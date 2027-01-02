@@ -10,6 +10,7 @@ import {
 } from "@/lib/contact/form-data";
 import { sendLeadEmail } from "@/lib/contact/resend";
 import { pushLeadToHubspot } from "@/lib/contact/hubspot";
+import { pushLeadToHub } from "@/lib/hub";
 import type { ContactFormState } from "./contact-state";
 
 /**
@@ -21,7 +22,8 @@ import type { ContactFormState } from "./contact-state";
  *  3. Rate-limit Upstash (5/h/IP) — silently disabled si pas configuré
  *  4. Envoi email Resend (obligatoire)
  *  5. Push HubSpot (optionnel — n'échoue pas si manquant)
- *  6. Retourne le nouvel état du form
+ *  6. Copie vers l'application de gestion (optionnel — n'échoue pas si absente)
+ *  7. Retourne le nouvel état du form
  */
 export async function submitContactForm(
   _prevState: ContactFormState,
@@ -77,10 +79,16 @@ export async function submitContactForm(
   }
 
   // 4. Envoi email + push CRM en parallèle
-  const [emailResult, hubspotResult] = await Promise.allSettled([
+  const [emailResult, hubspotResult, hubResult] = await Promise.allSettled([
     sendLeadEmail(parsed.data),
     pushLeadToHubspot(parsed.data),
+    pushLeadToHub(parsed.data),
   ]);
+
+  // Application de gestion : optionnelle, on log même si l'email échoue ensuite
+  if (hubResult.status === "rejected") {
+    console.error("[contact] Application de gestion injoignable (non bloquant) :", hubResult.reason);
+  }
 
   // L'email est obligatoire. Si Resend échoue, on remonte une erreur.
   if (emailResult.status === "rejected") {

@@ -44,7 +44,7 @@ export const INVOICE_STATUS = {
 export type InvoiceStatus = keyof typeof INVOICE_STATUS;
 /** Une facture émise dont l'échéance est passée est en retard : cet état se calcule, il ne s'enregistre pas. */
 export const invoiceLabel = (i: { status: InvoiceStatus; dueOn: string; kind: string }, today: string): Label =>
-  i.status === "emise" && i.kind !== "avoir" && i.dueOn < today ? { label: "En retard", tone: "danger" } : i.status === "payee" && i.kind === "avoir" ? { label: "Remboursé", tone: "success" } : INVOICE_STATUS[i.status];
+  i.status === "emise" && i.kind !== "avoir" && i.dueOn < today ? { label: "En retard", tone: "danger" } : i.status === "payee" && i.kind === "avoir" ? { label: "Remboursé", tone: "success" } : i.status === "annulee" && i.kind === "avoir" ? { label: "Déduit", tone: "neutral" } : INVOICE_STATUS[i.status];
 
 export const EVENT_STATUS = {
   option: { label: "En option", tone: "warning" },

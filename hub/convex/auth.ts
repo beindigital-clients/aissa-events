@@ -34,6 +34,11 @@ async function revokeAll(ctx: MutationCtx, userId: Id<"users">, except?: string)
   for (const s of await ctx.db.query("authSessions").withIndex("by_user", (q) => q.eq("userId", userId)).collect()) if (s.revokedAt === undefined && s._id !== except) await ctx.db.patch(s._id, { revokedAt: Date.now() });
 }
 
+/** Un mot de passe changé ou un accès coupé rend inutilisables les liens « mot de passe oublié » encore en circulation. */
+async function revokeLinks(ctx: MutationCtx, email: string): Promise<void> {
+  for (const l of await ctx.db.query("authLinks").withIndex("by_email", (q) => q.eq("email", email)).collect()) if (l.kind === "reset" && l.usedAt === undefined) await ctx.db.patch(l._id, { usedAt: Date.now() });
+}
+
 const sessionOf = async (ctx: QueryCtx, token: string): Promise<Doc<"authSessions"> | null> => {
   if (!isSecretToken(token)) return null;
   const hash = await sha256Hex(token);
@@ -166,9 +171,12 @@ export const useLink = publicMutation({
       await ctx.db.insert("credentials", { userId, email: link.email, ...(await hashSecret(a.password)) });
     } else {
       const cred = await credentialOf(ctx, link.email);
-      if (!cred || !userId) return no("Ce lien ne fonctionne plus. Demandez-en un nouveau.");
+      const user = userId ? await ctx.db.get(userId) : null;
+      if (!cred || !userId || !user) return no("Ce lien ne fonctionne plus. Demandez-en un nouveau.");
+      if (user.disabledAt !== undefined) return no("Cet accès a été désactivé.");
       await ctx.db.patch(cred._id, { ...(await hashSecret(a.password)), failedAttempts: undefined });
       await revokeAll(ctx, userId);
+      await revokeLinks(ctx, link.email);
     }
     await ctx.db.patch(link._id, { usedAt: Date.now() });
     return { ok: true, session: await openSession(ctx, userId, a.device) };
@@ -210,7 +218,37 @@ export const changePassword = mutation({
     await ctx.db.patch(cred._id, { ...(await hashSecret(a.next)), failedAttempts: undefined });
     const identity = await ctx.auth.getUserIdentity();
     await revokeAll(ctx, ctx.user._id, String(identity?.sid));
+    await revokeLinks(ctx, cred.email);
     return { error: null };
+  },
+});
+
+/** Les appareils connectés de la personne elle-même. */
+export const devices = query({
+  args: {},
+  handler: async (ctx) => {
+    const sid = (await ctx.auth.getUserIdentity())?.sid;
+    const now = Date.now();
+    const live = (await ctx.db.query("authSessions").withIndex("by_user", (q) => q.eq("userId", ctx.user._id)).collect()).filter((s) => s.revokedAt === undefined && s.expiresAt > now);
+    return live.map((s) => ({ _id: s._id, device: s.device ?? "", lastUsedAt: s.lastUsedAt, createdAt: s.createdAt, current: s._id === sid })).sort((a, b) => Number(b.current) - Number(a.current) || b.lastUsedAt - a.lastUsedAt);
+  },
+});
+
+/** Déconnecte un autre appareil, ou tous les autres si `id` manque. */
+export const disconnect = mutation({
+  args: { id: v.optional(v.id("authSessions")) },
+  undo: false,
+  handler: async (ctx, { id }) => {
+    const sid = String((await ctx.auth.getUserIdentity())?.sid);
+    if (id === undefined) {
+      await revokeAll(ctx, ctx.user._id, sid);
+      return null;
+    }
+    const s = await ctx.db.get(id);
+    if (!s || s.userId !== ctx.user._id) throw fail("Cet appareil n'est plus connecté.");
+    if (s._id === sid) throw fail("Pour quitter cet appareil, choisissez « Se déconnecter » dans le menu.");
+    if (s.revokedAt === undefined) await ctx.db.patch(id, { revokedAt: Date.now() });
+    return null;
   },
 });
 
@@ -245,6 +283,22 @@ export const invite = mutation({
   },
 });
 
+/** Nouveau mot de passe d'un membre de l'équipe : le lien se copie et se remet en main propre, même sans messagerie. */
+export const memberLink = mutation({
+  args: { userId: v.id("users") },
+  undo: false,
+  handler: async (ctx, { userId }): Promise<{ url: string }> => {
+    requireAdmin(ctx.user);
+    if (userId === ctx.user._id) throw fail("Changez votre mot de passe dans « Mon compte ».");
+    const user = await ctx.db.get(userId);
+    const cred = user ? await ctx.db.query("credentials").withIndex("by_user", (q) => q.eq("userId", userId)).unique() : null;
+    if (!user || !cred) throw fail("Cet accès n'existe plus.");
+    if (user.disabledAt !== undefined) throw fail("Réactivez cet accès avant de donner un nouveau lien.");
+    await revokeLinks(ctx, cred.email);
+    return { url: await resetLink(ctx, cred) };
+  },
+});
+
 export const cancelInvite = mutation({
   args: { id: v.id("authLinks") },
   undo: false,
@@ -262,10 +316,15 @@ export const setAccess = mutation({
   handler: async (ctx, a) => {
     requireAdmin(ctx.user);
     if (a.userId === ctx.user._id) throw fail("Vous ne pouvez pas modifier votre propre accès.");
+    const user = await ctx.db.get(a.userId);
+    if (!user) throw fail("Cet accès n'existe plus.");
     if (a.role) await ctx.db.patch(a.userId, { role: a.role });
     if (a.disabled !== undefined) {
       await ctx.db.patch(a.userId, { disabledAt: a.disabled ? Date.now() : undefined });
-      if (a.disabled) await revokeAll(ctx, a.userId);
+      if (a.disabled) {
+        await revokeAll(ctx, a.userId);
+        await revokeLinks(ctx, user.email);
+      }
     }
     return null;
   },

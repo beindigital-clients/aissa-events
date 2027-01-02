@@ -15,6 +15,11 @@ const serverSchema = z.object({
   HUBSPOT_PORTAL_ID: z.string().min(1).optional(),
   HUBSPOT_PIPELINE_ID: z.string().min(1).optional(),
 
+  // Application de gestion (dossier hub/) : réception des demandes du site.
+  // Sans ces deux valeurs, rien n'est transmis. Cf. lib/hub.ts.
+  HUB_INTAKE_URL: z.string().url().optional(),
+  HUB_INTAKE_SECRET: z.string().min(1).optional(),
+
   MUX_TOKEN_ID: z.string().min(1).optional(),
   MUX_TOKEN_SECRET: z.string().min(1).optional(),
 

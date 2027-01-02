@@ -106,7 +106,7 @@ export type NextAction = {
 /** Ce qui reste à faire pour un événement, du plus urgent au moins pressé. */
 export function nextActions(d: Dossier, today: Day): NextAction[] {
   const { event: e } = d;
-  if (e.kind === "visite" || e.status === "annule") return [];
+  if (e.kind !== "evenement" || e.status === "annule") return [];
   const who = d.client?.name ?? "Le client";
   const out: NextAction[] = [];
   const left = daysBetween(today, e.date);
@@ -175,6 +175,7 @@ export function shortages(events: readonly Doc<"events">[], stock: readonly Doc<
     for (const e of list) for (const [id, n] of stockNeeds(e.lines, items)) need.set(id, (need.get(id) ?? 0) + n);
     const ids = new Set(list.map((e) => e._id as string));
     for (const s of stock) {
+      if (s.toCount) continue;
       const needed = need.get(s._id) ?? 0;
       const available = availableOn(s, rentals, ids);
       if (needed > available) out.push({ stockItemId: s._id, name: s.name, date, needed, available, missing: needed - available, eventIds: [...ids] });

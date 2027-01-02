@@ -1,6 +1,7 @@
 import { httpRouter } from "convex/server";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
+import { receive } from "./intake";
 import { jwkEntry } from "./lib/authCore";
 
 const http = httpRouter();
@@ -14,5 +15,8 @@ http.route({
     return new Response(JSON.stringify({ keys: keys.map(jwkEntry) }), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } });
   }),
 });
+
+/** Demandes envoyées par le site public. */
+http.route({ path: "/site/demande", method: "POST", handler: receive });
 
 export default http;

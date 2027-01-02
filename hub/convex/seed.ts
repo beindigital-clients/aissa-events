@@ -32,7 +32,7 @@ export const demo = internalMutation({
 
     const userId = await ctx.db.insert("users", { name: "Aïssa", email: DEMO_EMAIL, role: "admin" });
     await ctx.db.insert("credentials", { userId, email: DEMO_EMAIL, ...(await hashSecret(DEMO_PASSWORD)) });
-    await ctx.db.insert("settings", { ...DEFAULT_SETTINGS, address: "1 rue de l'Exemple", email: "contact@example.com", phone: "01 99 00 12 34", siret: "000 000 000 00000", vatNumber: "FR00 000000000", iban: "FR00 0000 0000 0000 0000 0000 000", bic: "EXEMPFR1", fixedCosts: [{ label: "Loyer du lieu", monthlyCents: 65_000 }, { label: "Assurance", monthlyCents: 7_800 }, { label: "Énergie", monthlyCents: 14_500 }, { label: "Logiciels et téléphone", monthlyCents: 6_200 }] });
+    await ctx.db.insert("settings", { ...DEFAULT_SETTINGS, contractReviewedAt: Date.now(), guideHiddenAt: Date.now(), address: "1 rue de l'Exemple", email: "contact@example.com", phone: "01 99 00 12 34", siret: "000 000 000 00000", vatNumber: "FR00 000000000", iban: "FR00 0000 0000 0000 0000 0000 000", bic: "EXEMPFR1", fixedCosts: [{ label: "Loyer du lieu", monthlyCents: 65_000 }, { label: "Assurance", monthlyCents: 7_800 }, { label: "Énergie", monthlyCents: 14_500 }, { label: "Logiciels et téléphone", monthlyCents: 6_200 }] });
 
     // ------------------------------------------------ prestataires, stock, catalogue
     const vendors: Record<string, Id<"vendors">> = {};

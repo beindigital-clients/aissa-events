@@ -1,0 +1,38 @@
+/*
+ * L'espace client porte les couleurs du site public (crème, prune, doré), pas celles de l'outil de travail. Mêmes jetons, autres valeurs :
+ * les composants n'ont rien à savoir. `page` : toute la page, fenêtres comprises. `apercu` : seulement le cadre montré dans le hub.
+ */
+[data-espace],
+:root:has([data-espace="page"]) {
+  --background: #faf5ef;
+  --foreground: #2c1f33;
+  --card: #fffdfa;
+  --card-foreground: #2c1f33;
+  --popover: #fffdfa;
+  --popover-foreground: #2c1f33;
+  --primary: #3d2549;
+  --primary-foreground: #ffffff;
+  --secondary: #f1e8de;
+  --secondary-foreground: #2c1f33;
+  --muted: #f4ede5;
+  --muted-foreground: #65566a;
+  --accent: #f4ede5;
+  --accent-foreground: #3d2549;
+  --border: #e4d7cb;
+  --input: #cdbdaf;
+  --control: #87776c;
+  --ring: #876528;
+  --chrome: #24172b;
+  --gold: #d4b27a;
+}
+[data-espace] {
+  color: var(--foreground);
+  background: var(--background);
+}
+[data-espace="page"] {
+  min-height: 100svh;
+}
+:root:has([data-espace="page"]) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1.5rem;
+}

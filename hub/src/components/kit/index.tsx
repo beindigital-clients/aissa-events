@@ -82,7 +82,7 @@ export interface StatItem {
 /** Chiffres clés, sur une rangée continue séparée par des filets. */
 export function Stats({ items }: { items: StatItem[] }) {
   return (
-    <dl className="grid overflow-hidden rounded-xl bg-border ring-1 ring-border [grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-px">
+    <dl className="flex flex-wrap gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border *:min-w-0 *:flex-[1_1_9.5rem]">
       {items.map((s) => {
         const body = (
           <>
@@ -260,7 +260,7 @@ export function CopyButton({ text, label = "Copier", done = "Copié.", ...props 
 }
 
 /** Choix d'un fichier, présenté comme un bouton normal. */
-export function FileButton({ onFile, accept = "image/*,application/pdf", children = "Ajouter un fichier", pending, capture, ...props }: Omit<ComponentProps<typeof Button>, "onClick"> & { onFile: (f: File) => void; accept?: string; pending?: boolean; capture?: "environment" }) {
+export function FileButton({ onFile, accept = "image/*,application/pdf", children = "Ajouter un fichier", pending, capture, ...props }: Omit<ComponentProps<typeof Button>, "onClick"> & { onFile: (f: File) => void; accept?: string; pending?: boolean; capture?: "environment"; icon?: LucideIcon }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -285,16 +285,19 @@ export function FileButton({ onFile, accept = "image/*,application/pdf", childre
 
 // ------------------------------------------------------------------------------------------------ panneaux
 
+/** Cliquer « Annuler » dans le message du bas ne ferme pas le panneau ouvert. */
+const keepForToast = (e: Event) => (e.target as Element | null)?.closest?.("[data-sonner-toaster]") && e.preventDefault();
+
 /** Panneau latéral : détail ou formulaire, sans quitter la page. `footer` porte l'action principale, à droite. */
 export function Panel({ open, onClose, title, description, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className={wide ? "data-[side=right]:sm:max-w-3xl" : undefined} {...(description ? {} : { "aria-describedby": undefined })}>
+      <SheetContent className={wide ? "data-[side=right]:sm:max-w-3xl" : undefined} onInteractOutside={keepForToast} {...(description ? {} : { "aria-describedby": undefined })}>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-6 py-5 *:shrink-0">{children}</div>
         {footer ? <SheetFooter>{footer}</SheetFooter> : null}
       </SheetContent>
     </Sheet>

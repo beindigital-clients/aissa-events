@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pushWhatsAppToHub } from "@/lib/hub";
 import { loadAgentSettings, isAgentPaused, interpolateMessage } from "./agent-settings";
 import {
   composeHandoverReply,
@@ -65,6 +66,26 @@ interface ProcessOutcome {
   replyText: string | null;
   sentMessageId: string | null;
   modelUsed: string | null;
+}
+
+/** Copie du message vers l'application de gestion. Ne bloque jamais le traitement. */
+async function copyToHub(msg: NormalisedIncoming, reply: string | null): Promise<void> {
+  if (msg.channel !== "whatsapp") return;
+  try {
+    await pushWhatsAppToHub({
+      messageId: msg.messageId,
+      phone: msg.contactRef,
+      name: msg.contactName,
+      text: msg.text,
+      reply,
+    });
+  } catch (err) {
+    logError("Copie vers l'application de gestion échouée", err, {
+      scope: "whatsapp/processor",
+      channel: msg.channel,
+      contactRef: msg.contactRef,
+    });
+  }
 }
 
 export async function processIncomingMessage(
@@ -162,6 +183,7 @@ export async function processIncomingMessage(
     } catch (err) {
       console.error("[whatsapp/processor] notifyAissaOfMessage a échoué :", err);
     }
+    await copyToHub(msg, null);
     return {
       hubspotContactId: hubspotResult.contactId ?? null,
       hubspotNoteId: hubspotResult.noteId ?? null,
@@ -269,6 +291,9 @@ export async function processIncomingMessage(
   } catch (err) {
     console.error("[whatsapp/processor] notifyAissaOfMessage a échoué :", err);
   }
+
+  // 8. Copie vers l'application de gestion, avec la réponse seulement si elle est partie
+  await copyToHub(msg, sentMessageId ? replyText : null);
 
   // Log événement métier (compatible Sentry breadcrumbs)
   logEvent("message_processed", {

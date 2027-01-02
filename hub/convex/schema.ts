@@ -35,6 +35,8 @@ export const vSignature = v.object({
   /** Document papier numérisé. */
   fileId: v.optional(v.id("files")),
 });
+/** Ce qu'une modification peut changer. Sans horaires, ceux de l'événement restent. */
+export const vTerms = v.object({ lines: v.array(vLine), discountCents: v.number(), guests: v.number(), date: v.string(), startTime: v.optional(v.string()), endTime: v.optional(v.string()), totalCents: v.number() });
 export const vRequestStatus = lit("nouveau", "repondu", "visite", "devis", "gagne", "perdu");
 export const vRequestSource = lit("site", "entreprise", "whatsapp", "calendly", "telephone", "manuel");
 export const vVenue = lit("espace", "exterieur");
@@ -93,6 +95,8 @@ export default defineSchema({
     depositPct: v.number(), balanceDays: v.number(), quoteValidityDays: v.number(), cautionCents: v.number(), extraHourCents: v.number(), capacity: v.number(),
     fixedCosts: v.array(v.object({ label: v.string(), monthlyCents: v.number() })),
     clauses: v.array(vClause), checklist: v.array(vChecklistStep), run: v.array(vRunStep),
+    /** Guide de démarrage de l'accueil : contrat relu, guide masqué. */
+    contractReviewedAt: v.optional(v.number()), guideHiddenAt: v.optional(v.number()),
   }),
   /** Numérotation continue des devis, factures, commandes et modifications, par année. */
   counters: defineTable({ kind: v.string(), year: v.number(), value: v.number() }).index("by_kind_year", ["kind", "year"]),
@@ -110,14 +114,18 @@ export default defineSchema({
     clientId: v.optional(v.id("clients")), quoteId: v.optional(v.id("quotes")), eventId: v.optional(v.id("events")),
     /** Identifiant d'origine (formulaire, conversation) : un même envoi reçu deux fois n'est enregistré qu'une fois. */
     externalId: v.optional(v.string()), receivedAt: v.number(), lastMessageAt: v.number(), archivedAt: v.optional(v.number()),
+    /** Pourquoi la demande est classée sans suite. */
+    closedReason: v.optional(v.string()),
   }).index("by_status", ["status", "lastMessageAt"]).index("by_external", ["externalId"]).index("by_last", ["lastMessageAt"]).index("by_client", ["clientId"]),
-  requestMessages: defineTable({ requestId: v.id("requests"), from: lit("client", "agence"), channel: lit("site", "email", "whatsapp", "telephone", "note"), body: v.string(), at: v.number(), emailId: v.optional(v.id("emails")), userId: v.optional(v.id("users")) }).index("by_request", ["requestId", "at"]),
+  requestMessages: defineTable({ requestId: v.id("requests"), from: lit("client", "agence"), channel: lit("site", "email", "whatsapp", "telephone", "note"), body: v.string(), at: v.number(), emailId: v.optional(v.id("emails")), userId: v.optional(v.id("users")), externalId: v.optional(v.string()) }).index("by_request", ["requestId", "at"]).index("by_external", ["externalId"]),
   catalogItems: defineTable({
     name: v.string(), category: v.string(), description: v.optional(v.string()), unit: v.string(), priceCents: v.number(), costCents: v.number(),
     source: vSource, vendorId: v.optional(v.id("vendors")), stockItemId: v.optional(v.id("stockItems")),
     components: v.optional(v.array(v.object({ itemId: v.id("catalogItems"), qty: v.number() }))),
     /** Élément interne (charges du lieu) : compté dans les coûts, jamais proposé à la vente. */
     internal: v.optional(v.boolean()),
+    /** Coût jamais renseigné (catalogue importé) : `costCents` vaut 0, et l'écran le signale. */
+    costPending: v.optional(v.boolean()),
     order: v.number(), archivedAt: v.optional(v.number()),
   }).index("by_category", ["category", "order"]).index("by_vendor", ["vendorId"]).index("by_stock", ["stockItemId"]),
   quotes: defineTable({
@@ -129,11 +137,13 @@ export default defineSchema({
     token: v.string(), clauses: v.array(vClause), company: vCompany,
     createdAt: v.number(), updatedAt: v.number(), sentAt: v.optional(v.number()), remindedAt: v.optional(v.number()), views: v.array(v.number()),
     signature: v.optional(vSignature), refusedAt: v.optional(v.number()), refusedReason: v.optional(v.string()),
+    /** Nouvelle version d'un devis déjà envoyé : à l'envoi, elle prend sa place et son lien. L'ancien reste consultable, annulé. */
+    replacesId: v.optional(v.id("quotes")), replacedById: v.optional(v.id("quotes")),
   }).index("by_status", ["status"]).index("by_client", ["clientId"]).index("by_event", ["eventId"]).index("by_token", ["token"]).index("by_number", ["number"]).index("by_date", ["eventDate"]),
   amendments: defineTable({
     number: v.string(), eventId: v.id("events"), quoteId: v.id("quotes"), status: lit("brouillon", "envoye", "accepte", "refuse", "annule"),
-    before: v.object({ lines: v.array(vLine), discountCents: v.number(), guests: v.number(), date: v.string(), totalCents: v.number() }),
-    after: v.object({ lines: v.array(vLine), discountCents: v.number(), guests: v.number(), date: v.string(), totalCents: v.number() }),
+    before: vTerms,
+    after: vTerms,
     diffCents: v.number(), note: v.optional(v.string()), createdAt: v.number(), sentAt: v.optional(v.number()), decidedAt: v.optional(v.number()), signature: v.optional(vSignature), refusedReason: v.optional(v.string()),
   }).index("by_event", ["eventId"]).index("by_status", ["status"]),
   invoices: defineTable({
@@ -142,13 +152,19 @@ export default defineSchema({
     eventId: v.id("events"), quoteId: v.id("quotes"), clientId: v.id("clients"),
     /** Un avoir porte un montant négatif. */
     amountCents: v.number(), vatMode: lit("assujetti", "franchise"), vatRateBp: v.number(), label: v.string(), refInvoiceId: v.optional(v.id("invoices")),
-    issueOn: v.string(), dueOn: v.string(), issuedAt: v.optional(v.number()), company: v.optional(vCompany), clientSnapshot: v.optional(v.object({ name: v.string(), address: v.string(), email: v.string(), siret: v.string() })),
+    issueOn: v.string(), dueOn: v.string(), issuedAt: v.optional(v.number()), company: v.optional(vCompany), clientSnapshot: v.optional(v.object({ name: v.string(), address: v.string(), email: v.string(), siret: v.string(), contactName: v.optional(v.string()), kind: v.optional(lit("particulier", "entreprise")) })),
+    /** Figé à l'émission, pour que la facture se réimprime toujours à l'identique. `lines` et `already` : sur un solde seulement. */
+    detail: v.optional(v.object({
+      quoteNumber: v.string(), eventName: v.string(), eventDate: v.string(), lines: v.optional(v.array(vLine)), discountCents: v.optional(v.number()), totalCents: v.optional(v.number()),
+      already: v.optional(v.array(v.object({ number: v.string(), label: v.string(), cents: v.number() }))),
+    })),
     paidOn: v.optional(v.string()), paidBy: v.optional(vPayMethod), remindedAt: v.optional(v.number()),
   }).index("by_status", ["status", "dueOn"]).index("by_event", ["eventId"]).index("by_client", ["clientId"]).index("by_number", ["number"]).index("by_paid", ["paidOn"]),
 
   // ------------------------------------------------------------------ événements
   events: defineTable({
-    kind: lit("evenement", "visite"), status: lit("option", "confirme", "termine", "annule"), name: v.string(), clientId: v.optional(v.id("clients")), requestId: v.optional(v.id("requests")), quoteId: v.optional(v.id("quotes")),
+    /** `blocage` : l'Espace Events est fermé à la réservation ce jour-là. */
+    kind: lit("evenement", "visite", "blocage"), status: lit("option", "confirme", "termine", "annule"), name: v.string(), clientId: v.optional(v.id("clients")), requestId: v.optional(v.id("requests")), quoteId: v.optional(v.id("quotes")),
     type: v.string(), date: v.string(), startTime: v.optional(v.string()), endTime: v.optional(v.string()), guests: v.number(), venue: vVenue, venueAddress: v.optional(v.string()),
     /** Prestations en vigueur : celles du devis signé, puis de la dernière modification acceptée. */
     lines: v.array(vLine), discountCents: v.number(), totalCents: v.number(),
@@ -156,7 +172,7 @@ export default defineSchema({
     planned: v.optional(v.object({ vendors: v.array(v.object({ vendorId: v.id("vendors"), cents: v.number() })), internalCents: v.number() })),
     choices: v.object({ guests: v.optional(v.number()), guestsConfirmedAt: v.optional(v.number()), style: v.optional(v.string()), note: v.optional(v.string()) }),
     insurance: v.object({ status: lit("attendue", "demandee", "deposee", "verifiee"), fileId: v.optional(v.id("files")) }),
-    caution: v.object({ cents: v.number(), status: lit("attendue", "recue", "rendue"), method: v.optional(vPayMethod), receivedOn: v.optional(v.string()), returnedOn: v.optional(v.string()), keptCents: v.number() }),
+    caution: v.object({ cents: v.number(), status: lit("attendue", "recue", "rendue"), method: v.optional(vPayMethod), receivedOn: v.optional(v.string()), returnedOn: v.optional(v.string()), keptCents: v.number(), keptReason: v.optional(v.string()) }),
     notes: v.optional(v.string()), review: v.optional(v.object({ at: v.number(), note: v.optional(v.string()) })), cancelledAt: v.optional(v.number()), cancelReason: v.optional(v.string()),
   }).index("by_date", ["date"]).index("by_status", ["status", "date"]).index("by_client", ["clientId"]).index("by_request", ["requestId"]),
   tasks: defineTable({ eventId: v.id("events"), key: v.optional(v.string()), label: v.string(), dueOn: v.string(), who: v.string(), doneAt: v.optional(v.number()), order: v.number() }).index("by_event", ["eventId", "order"]).index("by_due", ["doneAt", "dueOn"]),
@@ -170,6 +186,8 @@ export default defineSchema({
   vendors: defineTable({
     name: v.string(), trade: v.string(), contactName: v.optional(v.string()), email: v.optional(v.string()), phone: v.optional(v.string()), city: v.optional(v.string()), address: v.optional(v.string()), siret: v.optional(v.string()),
     depositTerms: v.optional(v.string()), payTerms: v.optional(v.string()), leadTime: v.optional(v.string()), rating: v.optional(v.number()), notes: v.optional(v.string()), archivedAt: v.optional(v.number()),
+    /** Documents demandés au prestataire et pas encore reçus. */
+    askedDocs: v.optional(v.array(v.object({ kind: lit("assurance", "kbis", "contrat", "autre"), at: v.number() }))),
   }).index("by_trade", ["trade", "name"]).index("by_name", ["name"]),
   vendorDocs: defineTable({ vendorId: v.id("vendors"), kind: lit("assurance", "kbis", "contrat", "autre"), label: v.optional(v.string()), fileId: v.optional(v.id("files")), expiresOn: v.optional(v.string()) }).index("by_vendor", ["vendorId"]).index("by_expiry", ["expiresOn"]),
   orders: defineTable({
@@ -179,12 +197,14 @@ export default defineSchema({
     auto: v.boolean(), changed: v.optional(v.boolean()), rental: v.optional(v.object({ stockItemId: v.id("stockItems"), qty: v.number() })),
     sentAt: v.optional(v.number()), confirmedAt: v.optional(v.number()), invoice: v.optional(v.object({ ref: v.string(), cents: v.number(), dueOn: v.optional(v.string()), fileId: v.optional(v.id("files")), at: v.number() })), paidOn: v.optional(v.string()), paidBy: v.optional(vPayMethod),
   }).index("by_status", ["status"]).index("by_vendor", ["vendorId"]).index("by_event", ["eventId"]),
-  stockItems: defineTable({ name: v.string(), category: v.string(), owned: v.number(), broken: v.number(), place: v.optional(v.string()), rentVendorId: v.optional(v.id("vendors")), rentCents: v.optional(v.number()), notes: v.optional(v.string()), archivedAt: v.optional(v.number()) }).index("by_name", ["name"]),
+  stockItems: defineTable({ name: v.string(), category: v.string(), owned: v.number(), broken: v.number(), place: v.optional(v.string()), rentVendorId: v.optional(v.id("vendors")), rentCents: v.optional(v.number()), notes: v.optional(v.string()), archivedAt: v.optional(v.number()),
+    /** Quantité jamais comptée (catalogue importé) : aucun manque n'est calculé tant qu'elle n'est pas renseignée. */
+    toCount: v.optional(v.boolean()) }).index("by_name", ["name"]),
 
   // ------------------------------------------------------------------ site
-  /** Modifications préparées mais pas encore mises en ligne. `value` est le champ Sanity en JSON. */
-  siteDrafts: defineTable({ docId: v.string(), path: v.string(), label: v.string(), before: v.string(), after: v.string(), updatedAt: v.number() }).index("by_doc", ["docId", "path"]),
-  siteRevisions: defineTable({ docId: v.string(), docLabel: v.string(), at: v.number(), userId: v.optional(v.id("users")), changes: v.array(v.object({ path: v.string(), label: v.string(), before: v.string(), after: v.string() })), revertedAt: v.optional(v.number()) }).index("by_doc", ["docId", "at"]).index("by_at", ["at"]),
+  /** Modifications préparées mais pas encore mises en ligne. `before` et `after` : le champ Sanity en JSON ; `path` vide : la fiche entière. */
+  siteDrafts: defineTable({ docId: v.string(), docType: v.optional(v.string()), docLabel: v.optional(v.string()), path: v.string(), label: v.string(), before: v.string(), after: v.string(), updatedAt: v.number(), revisionId: v.optional(v.id("siteRevisions")) }).index("by_doc", ["docId", "path"]),
+  siteRevisions: defineTable({ docId: v.string(), docType: v.optional(v.string()), docLabel: v.string(), at: v.number(), userId: v.optional(v.id("users")), changes: v.array(v.object({ path: v.string(), label: v.string(), before: v.string(), after: v.string() })), revertedAt: v.optional(v.number()) }).index("by_doc", ["docId", "at"]).index("by_at", ["at"]),
 
   // ------------------------------------------------------------------ transversal
   files: defineTable({ storageId: v.id("_storage"), name: v.string(), type: v.string(), size: v.number(), by: lit("equipe", "client"), eventId: v.optional(v.id("events")), at: v.number() }).index("by_event", ["eventId"]).index("by_storage", ["storageId"]),

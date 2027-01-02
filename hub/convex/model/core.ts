@@ -2,7 +2,7 @@
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { CatalogLike } from "../../shared/catalog";
-import { dayInParis, isDay, longDay, type Day } from "../../shared/dates";
+import { addDays, dayInParis, daysBetween, isDay, longDay, type Day } from "../../shared/dates";
 import { fail } from "../lib/functions";
 
 export const todayParis = (): Day => dayInParis(Date.now());
@@ -36,28 +36,32 @@ export async function catalogMap(ctx: QueryCtx | MutationCtx): Promise<Map<strin
 }
 
 const minutes = (t: string): number => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-/** Deux plages d'un même jour se chevauchent-elles ? Une fin avant le début passe minuit. Sans horaires, la journée entière est prise. */
-export function overlaps(a: { startTime?: string; endTime?: string }, b: { startTime?: string; endTime?: string }): boolean {
-  if (!a.startTime || !a.endTime || !b.startTime || !b.endTime) return true;
+/**
+ * Deux plages se chevauchent-elles ? Une fin avant le début passe minuit. Sans horaires, la journée entière est prise. `gap` : nombre de
+ * jours de `a` à `b` ; la veille ou le lendemain ne gênent que si les horaires le montrent.
+ */
+export function overlaps(a: { startTime?: string; endTime?: string }, b: { startTime?: string; endTime?: string }, gap = 0): boolean {
+  if (!a.startTime || !a.endTime || !b.startTime || !b.endTime) return gap === 0;
   const span = (x: { startTime?: string; endTime?: string }): [number, number] => {
     const s = minutes(x.startTime!);
     const e = minutes(x.endTime!);
     return [s, e <= s ? e + 1440 : e];
   };
   const [s1, e1] = span(a);
-  const [s2, e2] = span(b);
+  const [s2, e2] = span(b).map((m) => m + gap * 1440);
   return s1 < e2 && s2 < e1;
 }
 
 /** Ce qui occupe déjà l'Espace Events ce jour-là : un événement confirmé bloque, une option se signale. */
 export async function occupancy(ctx: QueryCtx | MutationCtx, slot: { date: Day; venue: "espace" | "exterieur"; startTime?: string; endTime?: string; exceptEventId?: Id<"events"> }): Promise<{ confirmed: Doc<"events">[]; options: Doc<"events">[] }> {
   if (slot.venue !== "espace" || !isDay(slot.date)) return { confirmed: [], options: [] };
-  const same = (await ctx.db.query("events").withIndex("by_date", (q) => q.eq("date", slot.date)).collect()).filter((e) => e._id !== slot.exceptEventId && e.kind === "evenement" && e.venue === "espace" && overlaps(slot, e));
+  const same = (await ctx.db.query("events").withIndex("by_date", (q) => q.gte("date", addDays(slot.date, -1)).lte("date", addDays(slot.date, 1))).collect()).filter((e) => e._id !== slot.exceptEventId && e.kind !== "visite" && e.venue === "espace" && overlaps(slot, e, daysBetween(slot.date, e.date)));
   return { confirmed: same.filter((e) => e.status === "confirme" || e.status === "termine"), options: same.filter((e) => e.status === "option") };
 }
 
 export async function assertFree(ctx: QueryCtx | MutationCtx, slot: Parameters<typeof occupancy>[1]): Promise<void> {
   const { confirmed } = await occupancy(ctx, slot);
+  if (confirmed.some((e) => e.kind === "blocage")) throw fail(`Vous avez bloqué le ${longDay(slot.date)} dans le calendrier. Débloquez cette date ou choisissez-en une autre.`);
   if (confirmed.length) throw fail(`L'Espace Events est déjà réservé le ${longDay(slot.date)}. Choisissez une autre date ou d'autres horaires.`);
 }
 
