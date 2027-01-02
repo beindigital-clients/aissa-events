@@ -19,6 +19,7 @@ export function Failure({ error, retry }: { error: unknown; retry: () => void })
         <div className="flex flex-wrap justify-center gap-2">
           <Button onClick={retry}><RotateCcwIcon data-icon="inline-start" />Réessayer</Button>
           {/* un vrai chargement : l'application repart de zéro */}
+          {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
           <Button variant="outline" onClick={() => window.location.assign("/")}>Revenir à l&apos;accueil</Button>
         </div>
       }

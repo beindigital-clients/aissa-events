@@ -3,8 +3,6 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
-/* L'application de bureau pose `data-desktop` sur <html> (voir `desktop/`). */
-@custom-variant desktop (html[data-desktop] &);
 
 @theme inline {
   --color-background: var(--background);

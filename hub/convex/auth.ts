@@ -57,14 +57,18 @@ const credentialOf = (ctx: QueryCtx, email: string) => ctx.db.query("credentials
 
 // ------------------------------------------------------------------------------------------------ avant la connexion
 
-export const status = publicQuery({ args: {}, handler: async (ctx) => ({ needsSetup: (await ctx.db.query("credentials").first()) === null, emailReady: mailReady(), codeNeeded: Boolean(process.env.SETUP_CODE) }) });
+/** En ligne, le code est obligatoire : sinon la première personne qui trouve l'adresse deviendrait administratrice. */
+const codeNeeded = (): boolean => !!process.env.SETUP_CODE || !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(process.env.CONVEX_SITE_URL ?? "");
 
-/** Crée le premier compte. Possible une seule fois. `SETUP_CODE`, si cette variable existe, protège cette étape sur une adresse publique. */
+export const status = publicQuery({ args: {}, handler: async (ctx) => ({ needsSetup: (await ctx.db.query("credentials").first()) === null, emailReady: mailReady(), codeNeeded: codeNeeded() }) });
+
+/** Crée le premier compte. Possible une seule fois, avec le code `SETUP_CODE` dès que le hub est en ligne. */
 export const setup = publicMutation({
   args: { name: v.string(), email: v.string(), password: v.string(), code: v.optional(v.string()), device: v.optional(v.string()) },
   handler: async (ctx, a): Promise<SessionResult> => {
     if (await ctx.db.query("credentials").first()) return no("Le hub est déjà installé. Connectez-vous.");
-    if (process.env.SETUP_CODE) {
+    if (codeNeeded()) {
+      if (!process.env.SETUP_CODE) return no("Le code d'installation n'est pas encore défini. Demandez à la personne qui a installé le hub.");
       const now = Date.now();
       if (tooManyFailures((await failuresOf(ctx, "installation"))?.times, now)) return no("Trop d'essais. Attendez quinze minutes.");
       if (a.code?.trim() !== process.env.SETUP_CODE) {

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+    <title>Aïssa Events</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #150e19; color: #f7f3ee; font: 18px/1.5 system-ui, sans-serif; }
+      main { max-width: 26rem; padding: 2rem; }
+      h1 { font: 400 2rem/1.2 Georgia, serif; margin: 0 0 0.5rem; }
+      p { margin: 0 0 1.5rem; color: #cfc6d3; }
+      button { font: inherit; font-weight: 600; min-height: 3rem; padding: 0 1.25rem; border: 0; border-radius: 0.6rem; background: #d6ba76; color: #150e19; cursor: pointer; }
+      button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Pas de connexion</h1>
+      <p>Vérifiez que votre ordinateur est bien relié à internet. Le hub s'ouvrira tout seul dès que la connexion revient.</p>
+      <button id="again" type="button">Réessayer</button>
+    </main>
+    <script>
+      const hub = new URLSearchParams(location.search).get("hub");
+      const go = () => /^https?:\/\//.test(hub || "") && location.assign(hub);
+      document.getElementById("again").addEventListener("click", go);
+      addEventListener("online", go);
+      setInterval(() => navigator.onLine && go(), 20000);
+    </script>
+  </body>
+</html>

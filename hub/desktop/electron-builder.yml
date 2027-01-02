@@ -1,0 +1,39 @@
+appId: com.aissaevents.hub
+productName: Aïssa Events
+copyright: Aïssa Events
+directories:
+  output: release
+  buildResources: assets
+files:
+  - dist/**
+  - package.json
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableCookieEncryption: true
+artifactName: aissa-events-${version}-${os}-${arch}.${ext}
+mac:
+  category: public.app-category.business
+  icon: assets/icon.png
+  # signature locale, sans compte Apple : macOS demande une confirmation à la première ouverture (docs/installation.md)
+  identity: "-"
+  hardenedRuntime: false
+  extendInfo:
+    NSCameraUsageDescription: Pour photographier les pièces pendant un état des lieux.
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+win:
+  icon: assets/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: true
+  perMachine: false
+linux:
+  icon: assets/icon.png
+  category: Office
+  target: [AppImage]

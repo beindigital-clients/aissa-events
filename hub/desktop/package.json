@@ -1,0 +1,22 @@
+{
+  "name": "aissa-events-desktop",
+  "productName": "Aïssa Events",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hub Aïssa Events, application de bureau",
+  "author": "Aïssa Events",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

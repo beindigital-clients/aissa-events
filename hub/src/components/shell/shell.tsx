@@ -163,7 +163,7 @@ function Menu({ me }: { me: { name: string; email: string; role: string; largeTe
     setSession(null);
   };
   return (
-    <Sidebar className="border-none desktop:pt-7">
+    <Sidebar className="border-none">
       <nav aria-label="Menu principal" className="contents">
       <SidebarHeader className="px-5 pt-5 pb-2">
         <Link href="/" onClick={() => setOpenMobile(false)} className="w-fit rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
