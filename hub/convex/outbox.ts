@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
-import { fail, mutation, query } from "./lib/functions";
+import { internalAction, internalMutation } from "./_generated/server";
+import { fail, mutation, query, requireAdmin } from "./lib/functions";
 import { emailHtml, emailText } from "./lib/emailHtml";
 import { SEND_DELAY_MS, mailReady } from "./model/mail";
 import { settingsOf } from "./model/settings";
@@ -19,7 +19,7 @@ function endpoint(): string {
 export const send = internalAction({
   args: { id: v.id("emails") },
   handler: async (ctx, { id }): Promise<null> => {
-    const job: { mail: Doc<"emails">; replyTo: string; company: string } | null = await ctx.runQuery(internal.outbox.job_, { id });
+    const job: { mail: Doc<"emails">; replyTo: string; company: string } | null = await ctx.runMutation(internal.outbox.claim_, { id });
     if (!job) return null;
     const { mail } = job;
     let error: string | undefined;
@@ -38,11 +38,17 @@ export const send = internalAction({
   },
 });
 
-export const job_ = internalQuery({
+/** Prend le message avant de l'envoyer : il ne part qu'une fois, et l'action qui l'a créé ne s'annule plus. */
+export const claim_ = internalMutation({
   args: { id: v.id("emails") },
   handler: async (ctx, { id }) => {
     const mail = await ctx.db.get(id);
-    if (!mail || mail.status !== "attente" || !mailReady()) return null;
+    if (!mail || mail.status !== "attente" || mail.sendingAt !== undefined) return null;
+    if (!mailReady()) {
+      await ctx.db.patch(id, { status: "manuel", ...(mail.kind === "acces" ? { action: undefined } : {}) });
+      return null;
+    }
+    await ctx.db.patch(id, { sendingAt: Date.now() });
     const s = await settingsOf(ctx);
     return { mail, replyTo: s.email, company: s.companyName };
   },
@@ -51,7 +57,9 @@ export const job_ = internalQuery({
 export const done_ = internalMutation({
   args: { id: v.id("emails"), error: v.optional(v.string()) },
   handler: async (ctx, { id, error }) => {
-    if (await ctx.db.get(id)) await ctx.db.patch(id, error ? { status: "echec", error } : { status: "envoye", sentAt: Date.now(), error: undefined });
+    const mail = await ctx.db.get(id);
+    // un lien d'accès ne reste jamais en clair, même si l'envoi a échoué
+    if (mail) await ctx.db.patch(id, { sendingAt: undefined, ...(error ? { status: "echec" as const, error } : { status: "envoye" as const, sentAt: Date.now(), error: undefined }), ...(mail.kind === "acces" ? { action: undefined } : {}) });
     return null;
   },
 });
@@ -71,8 +79,9 @@ export const retry = mutation({
   handler: async (ctx, { id }) => {
     const mail = await ctx.db.get(id);
     if (!mail || (mail.status !== "echec" && mail.status !== "manuel")) throw fail("Ce message est déjà parti.");
+    if (mail.kind === "acces") throw fail("Ce message contenait un lien personnel, qui n'est pas gardé. Créez un nouveau lien dans « Accès de l'équipe ».");
     if (!mailReady()) throw fail("La messagerie n'est pas encore branchée. Copiez le message et envoyez-le vous-même.");
-    await ctx.db.patch(id, { status: "attente", error: undefined });
+    await ctx.db.patch(id, { status: "attente", error: undefined, sendingAt: undefined });
     await ctx.scheduler.runAfter(SEND_DELAY_MS, internal.outbox.send, { id });
     return null;
   },
@@ -83,6 +92,7 @@ export const markSent = mutation({
   args: { id: v.id("emails") },
   handler: async (ctx, { id }) => {
     const mail = await ctx.db.get(id);
+    if (mail?.kind === "acces") requireAdmin(ctx.user);
     if (mail && mail.status !== "envoye") await ctx.db.patch(id, { status: "envoye", sentAt: Date.now(), error: undefined });
     return null;
   },

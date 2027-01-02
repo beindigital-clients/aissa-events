@@ -24,7 +24,7 @@ export function FixedCosts({ s }: { s: SettingsDoc }) {
     if (wrong) return;
     if ((await save.run({ costs: rows.map((r) => ({ label: r.label, monthlyCents: r.monthlyCents! })) }, "Charges enregistrées.")) !== undefined) { reset(); setTried(false); }
   };
-  const ideas = ["Loyer", "Assurance", "Énergie", "Téléphone et internet"].filter((x) => !rows.some((r) => r.label.toLowerCase().startsWith(x.toLowerCase().slice(0, 6))));
+  const ideas = ["Loyer", "Assurance", "Énergie", "Téléphone et internet"].filter((x) => !rows.some((r) => r.label.toLowerCase().includes(x.toLowerCase().slice(0, 6))));
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex flex-col gap-3">
       <Section title="Charges fixes" description={`Ce que vous payez chaque mois, avec ou sans événement. ${s.vatMode === "franchise" ? "Indiquez le montant payé." : "Indiquez les montants hors taxes."}`} flush>
@@ -42,7 +42,7 @@ export function FixedCosts({ s }: { s: SettingsDoc }) {
         ) : null}
         <div className="flex flex-wrap gap-2 border-t px-5 py-3">
           <Button type="button" variant="outline" onClick={() => add()}><PlusIcon data-icon="inline-start" />Ajouter une charge</Button>
-          {ideas.map((x) => <Button key={x} type="button" variant="ghost" onClick={() => add(x)}>{x}</Button>)}
+          {ideas.map((x) => <Button key={x} type="button" variant="ghost" aria-label={`Ajouter : ${x}`} onClick={() => add(x)}><PlusIcon data-icon="inline-start" />{x}</Button>)}
         </div>
       </Section>
       {tried && wrong ? <p role="alert" className="text-destructive">Donnez un nom et un montant à chaque charge.</p> : null}

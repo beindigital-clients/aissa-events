@@ -58,12 +58,12 @@ function Message({ id, ready, onClose }: { id: string; ready: boolean; onClose: 
       footer={open ? (
         <>
           <ActionButton variant={ready ? "outline" : "default"} icon={CheckIcon} disabled={busy} pending={sent.pending} onClick={() => void sent.run({ id: m._id }, "Message marqué comme envoyé.").then((r) => r !== undefined && onClose())}>Marquer comme envoyé</ActionButton>
-          {ready ? <ActionButton icon={SendIcon} disabled={busy} pending={retry.pending} onClick={() => void retry.run({ id: m._id }, "Le message repart.")}>Renvoyer</ActionButton> : null}
+          {ready && m.text !== null ? <ActionButton icon={SendIcon} disabled={busy} pending={retry.pending} onClick={() => void retry.run({ id: m._id }, "Le message repart.")}>Renvoyer</ActionButton> : null}
         </>
       ) : undefined}
     >
       <div className="flex flex-wrap items-center justify-between gap-2"><StatusBadge {...STATUS[m.status]} /><span className="text-muted-foreground">{capital(momentLabel(m.at))}</span></div>
-      {m.error ? <Alert role="note" variant="danger"><AlertTitle>{m.error}</AlertTitle><AlertDescription>Vérifiez l&apos;adresse, puis renvoyez le message ou copiez-le dans votre propre boîte.</AlertDescription></Alert> : null}
+      {m.error ? <Alert role="note" variant="danger"><AlertTitle>{m.error}</AlertTitle><AlertDescription>{m.text === null ? "Créez un nouveau lien dans « Accès de l'équipe », puis remettez-le à la personne." : "Vérifiez l'adresse, puis renvoyez le message ou copiez-le dans votre propre boîte."}</AlertDescription></Alert> : null}
       {m.text === null ? <p className="text-muted-foreground">Ce message contient un lien personnel. Il n&apos;est pas affiché.</p> : (
         <>
           <p className="rounded-lg bg-muted p-4 leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{m.text}</p>

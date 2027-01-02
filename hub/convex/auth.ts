@@ -3,7 +3,7 @@
  * `signIn` donne un jeton d'accès secret gardé par le navigateur ; `token` l'échange contre un jeton d'identité signé de 30 minutes,
  * que Convex vérifie (`auth.config.ts`, clé publiée par `http.ts`).
  *
- * Variables Convex : `APP_URL` (liens des messages), `RESEND_API_KEY` et `EMAIL_FROM` (envoi).
+ * Variables Convex : `APP_URL` (liens des messages), `RESEND_API_KEY` et `EMAIL_FROM` (envoi), `SETUP_CODE` (protège l'installation).
  */
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -45,6 +45,14 @@ const sessionOf = async (ctx: QueryCtx, token: string): Promise<Doc<"authSession
   const s = await ctx.db.query("authSessions").withIndex("by_token", (q) => q.eq("tokenHash", hash)).unique();
   return s && s.revokedAt === undefined && s.expiresAt > Date.now() ? s : null;
 };
+/** Essais ratés sans compte à qui les compter : adresse inconnue, code d'installation. Au-delà de la limite, plus rien ne s'écrit. */
+const failuresOf = (ctx: QueryCtx, key: string) => ctx.db.query("rateLimits").withIndex("by_key", (q) => q.eq("key", key)).unique();
+async function countFailure(ctx: MutationCtx, key: string, now: number): Promise<void> {
+  const row = await failuresOf(ctx, key);
+  const times = [...recent(row?.times, now, FAILED_WINDOW_MS), now];
+  if (row) await ctx.db.patch(row._id, { times });
+  else await ctx.db.insert("rateLimits", { key, times });
+}
 const credentialOf = (ctx: QueryCtx, email: string) => ctx.db.query("credentials").withIndex("by_email", (q) => q.eq("email", email)).unique();
 
 // ------------------------------------------------------------------------------------------------ avant la connexion
@@ -56,7 +64,14 @@ export const setup = publicMutation({
   args: { name: v.string(), email: v.string(), password: v.string(), code: v.optional(v.string()), device: v.optional(v.string()) },
   handler: async (ctx, a): Promise<SessionResult> => {
     if (await ctx.db.query("credentials").first()) return no("Le hub est déjà installé. Connectez-vous.");
-    if (process.env.SETUP_CODE && a.code?.trim() !== process.env.SETUP_CODE) return no("Le code d'installation n'est pas le bon.");
+    if (process.env.SETUP_CODE) {
+      const now = Date.now();
+      if (tooManyFailures((await failuresOf(ctx, "installation"))?.times, now)) return no("Trop d'essais. Attendez quinze minutes.");
+      if (a.code?.trim() !== process.env.SETUP_CODE) {
+        await countFailure(ctx, "installation", now);
+        return no("Le code d'installation n'est pas le bon.");
+      }
+    }
     const email = normalizeEmail(a.email);
     const name = cleanName(a.name);
     if (!name) return no("Indiquez votre nom.");
@@ -76,12 +91,16 @@ export const signIn = publicMutation({
     const wrong = no("L'adresse e-mail ou le mot de passe n'est pas le bon.");
     const email = normalizeEmail(a.email);
     const cred = email ? await credentialOf(ctx, email) : null;
+    const now = Date.now();
+    const tooMany = no("Trop d'essais. Attendez quinze minutes, ou choisissez un nouveau mot de passe.");
     if (!cred) {
+      const key = `connexion:${await sha256Hex(email ?? "")}`;
+      if (tooManyFailures((await failuresOf(ctx, key))?.times, now)) return tooMany;
       await burnTime(a.password);
+      await countFailure(ctx, key, now);
       return wrong;
     }
-    const now = Date.now();
-    if (tooManyFailures(cred.failedAttempts, now)) return no("Trop d'essais. Attendez quinze minutes, ou choisissez un nouveau mot de passe.");
+    if (tooManyFailures(cred.failedAttempts, now)) return tooMany;
     const user = await ctx.db.get(cred.userId);
     if (!(await verifySecret(a.password, cred)) || !user) {
       await ctx.db.patch(cred._id, { failedAttempts: [...recent(cred.failedAttempts, now, FAILED_WINDOW_MS), now] });
@@ -319,6 +338,8 @@ export const setAccess = mutation({
     const user = await ctx.db.get(a.userId);
     if (!user) throw fail("Cet accès n'existe plus.");
     if (a.role) await ctx.db.patch(a.userId, { role: a.role });
+    // ses actions d'avant ne s'annulent plus avec ses nouveaux droits
+    if (a.role !== undefined || a.disabled) for (const u of await ctx.db.query("undos").collect()) if (u.userId === a.userId) await ctx.db.delete(u._id);
     if (a.disabled !== undefined) {
       await ctx.db.patch(a.userId, { disabledAt: a.disabled ? Date.now() : undefined });
       if (a.disabled) {

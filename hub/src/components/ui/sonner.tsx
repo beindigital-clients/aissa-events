@@ -36,7 +36,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           // cliquable même quand un panneau ouvert bloque le reste de la page
-          toast: "cn-toast pointer-events-auto",
+          toast: "cn-toast pointer-events-auto text-sm!",
+          actionButton: "h-9! px-3! text-sm!",
+          closeButton: "size-6! before:absolute before:-inset-2",
         },
       }}
       {...props}

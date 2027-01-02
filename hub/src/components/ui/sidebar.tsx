@@ -22,7 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { PanelLeftIcon } from "lucide-react"
+import { MenuIcon } from "lucide-react"
 import { isSidebarShortcut } from "@/lib/keyboard-shortcuts"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
@@ -259,7 +259,7 @@ function SidebarTrigger({
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
       variant="ghost"
-      size="icon-sm"
+      size="icon"
       className={cn(className)}
       onClick={(event) => {
         onClick?.(event)
@@ -267,8 +267,8 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeftIcon />
-      <span className="sr-only">Afficher ou masquer le menu</span>
+      <MenuIcon />
+      <span className="sr-only">Ouvrir le menu</span>
     </Button>
   )
 }

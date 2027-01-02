@@ -17,9 +17,11 @@ const utc = (day: Day): Date => new Date(`${day}T12:00:00Z`);
 
 /** Le jour de Paris à cet instant. */
 export const dayInParis = (at: number): Day => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at));
-/** L'heure de Paris à cet instant : « 14 h 05 ». */
+/** L'heure de Paris à cet instant, pour un calcul : « 14:05 ». */
+export const clockInParis = (at: number): string => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(at));
+/** La même, à lire : « 14 h 05 ». */
 export const timeInParis = (at: number): string => {
-  const [h, m] = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(at)).split(":");
+  const [h, m] = clockInParis(at).split(":");
   return `${Number(h)} h ${m}`;
 };
 export const today = (): Day => dayInParis(Date.now());

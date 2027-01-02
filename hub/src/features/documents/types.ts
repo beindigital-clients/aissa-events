@@ -35,6 +35,8 @@ export interface DocLine {
   unit?: string;
   qty: number;
   priceCents: number;
+  /** Ce que comprend une formule, fixé à l'envoi du devis. */
+  includes?: { name: string; qty: number }[];
 }
 
 export interface DevisData {
@@ -88,7 +90,7 @@ export interface AvenantData {
   client: DocClient;
   event: DocEvent;
   /** Lignes de `diffLines` et de `amendmentChanges`. */
-  rows: { name: string; kind: "ajoute" | "modifie" | "retire"; detail: string; diffCents: number }[];
+  rows: { name: string; kind: "ajoute" | "modifie" | "retire"; detail: string; diffCents: number; includes?: DocLine["includes"] }[];
   other: { label: string; before: string; after: string }[];
   beforeCents: number;
   afterCents: number;
@@ -130,7 +132,7 @@ type QuoteLike = Pick<Doc<"quotes">, "number" | "status" | "createdAt" | "validU
 export const devisData = (q: QuoteLike, c: ClientLike): DevisData => ({
   number: q.number, status: q.status, createdOn: dayInParis(q.sentAt ?? q.createdAt), validUntil: q.validUntil, company: q.company, client: client(c),
   event: event({ name: q.eventName, type: q.eventType, date: q.eventDate, startTime: q.startTime, endTime: q.endTime, guests: q.guests, venue: q.venue, venueAddress: q.venueAddress }),
-  lines: q.lines, discountCents: q.discountCents, totalCents: q.totalCents, vat: { mode: q.vatMode, rateBp: q.vatRateBp }, depositPct: q.depositPct, balanceDays: q.balanceDays, cautionCents: q.cautionCents,
+  lines: q.lines.map(({ frozen, ...l }) => ({ ...l, includes: frozen?.includes })), discountCents: q.discountCents, totalCents: q.totalCents, vat: { mode: q.vatMode, rateBp: q.vatRateBp }, depositPct: q.depositPct, balanceDays: q.balanceDays, cautionCents: q.cautionCents,
   message: q.message, clauses: q.clauses, signature: q.signature,
 });
 

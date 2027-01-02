@@ -72,28 +72,30 @@ export function SettingsScreen() {
   return (
     <Page>
       <PageHeader title="Réglages" />
-      <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
-        <Pick label="Section des réglages" className="lg:hidden" value={current.id} onChange={(v: Id) => open(href(v))} options={sections.map((s) => ({ value: s.id, label: s.id === "messages" && waiting ? `${s.label} (${waiting} en attente)` : s.label }))} />
-        <nav aria-label="Sections des réglages" className="sticky top-22 max-lg:hidden">
-          <ul className="flex flex-col gap-0.5">
-            {sections.map((s) => (
-              <li key={s.id}>
-                <Link href={href(s.id)} aria-current={s.id === current.id ? "page" : undefined} className={cn("flex min-h-10 items-center justify-between gap-2 rounded-md px-3 py-2 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50", s.id === current.id && "bg-accent font-medium text-accent-foreground hover:bg-accent hover:text-accent-foreground")}>
-                  {s.label}
-                  {s.id === "messages" && waiting ? <Badge variant="warning" aria-label={`${waiting} en attente`}>{waiting}</Badge> : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="flex max-w-3xl min-w-0 flex-col gap-6">
-          <h2 className="sr-only">{current.label}</h2>
-          <DirtyContext.Provider value={setDirty}>
-            {current.admin && !admin ? (
-              <Section><EmptyState icon={LockIcon} title="Réservé à l'administration" text="Votre accès ne permet pas de modifier ces réglages. Demandez à la personne qui administre le hub." /></Section>
-            ) : <Content key={current.id} id={current.id} />}
-          </DirtyContext.Provider>
-        </div>
+      <div className="@container">
+        <div className="grid items-start gap-6 @3xl:grid-cols-[14rem_minmax(0,1fr)] @3xl:gap-10">
+          <Pick label="Section des réglages" className="@3xl:hidden" value={current.id} onChange={(v: Id) => open(href(v))} options={sections.map((s) => ({ value: s.id, label: s.id === "messages" && waiting ? `${s.label} (${waiting} en attente)` : s.label }))} />
+          <nav aria-label="Sections des réglages" className="sticky top-22 @max-3xl:hidden">
+            <ul className="flex flex-col gap-0.5">
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <Link href={href(s.id)} aria-current={s.id === current.id ? "page" : undefined} className={cn("flex min-h-10 items-center justify-between gap-2 rounded-md px-3 py-2 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50", s.id === current.id && "bg-accent font-medium text-accent-foreground hover:bg-accent hover:text-accent-foreground")}>
+                    {s.label}
+                    {s.id === "messages" && waiting ? <Badge variant="warning" aria-label={`${waiting} en attente`}>{waiting}</Badge> : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex max-w-3xl min-w-0 flex-col gap-6">
+            <h2 className="sr-only">{current.label}</h2>
+            <DirtyContext.Provider value={setDirty}>
+              {current.admin && !admin ? (
+                <Section><EmptyState icon={LockIcon} title="Réservé à l'administration" text="Votre accès ne permet pas de modifier ces réglages. Demandez à la personne qui administre le hub." /></Section>
+              ) : <Content key={current.id} id={current.id} />}
+            </DirtyContext.Provider>
+          </div>
+      </div>
       </div>
       <Confirm open={leaving !== null} onOpenChange={(o) => !o && setLeaving(null)} title="Quitter sans enregistrer ?" text="Ce que vous venez de modifier sera perdu." confirm="Quitter" danger onConfirm={() => { const to = leaving!; setDirty(false); setLeaving(null); router.push(to); }} />
     </Page>

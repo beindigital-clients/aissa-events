@@ -72,7 +72,7 @@ export const get = query({
       rates: items.filter((i) => i.vendorId === id && !i.archivedAt),
       upcoming: missions.filter((m) => !m.past).sort((x, y) => (x.neededOn ?? "9999").localeCompare(y.neededOn ?? "9999")),
       past: missions.filter((m) => m.past).sort((x, y) => (y.neededOn ?? "").localeCompare(x.neededOn ?? "")),
-      expenses: expenses.filter((e) => e.vendorId === id).sort((x, y) => y.on.localeCompare(x.on)),
+      expenses: expenses.filter((e) => ctx.user.role === "admin" && e.vendorId === id).sort((x, y) => y.on.localeCompare(x.on)),
       openCount: live.filter((o) => o.status !== "payee").length, orderedCents: live.reduce((x, o) => x + due(o), 0), toPayCents: live.filter((o) => o.status === "facture").reduce((x, o) => x + due(o), 0),
     };
   },

@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
 import { Initials } from "@/components/kit";
+import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/auth-client";
 import { getSession, setSession } from "@/lib/auth-store";
 import { useSave } from "@/lib/save";
@@ -22,7 +23,7 @@ import { useConnected } from "@/lib/connection";
 import { ConvexHttpClient } from "convex/browser";
 import { convexUrl } from "@/lib/auth-client";
 import { CrumbProvider, useCrumbLabel } from "./crumb";
-import { NAV, SETTINGS_HELP, activeNav } from "./nav";
+import { SETTINGS_HELP, activeNav, navFor } from "./nav";
 import { SearchDialog } from "./search";
 
 const CREATE = [
@@ -74,13 +75,13 @@ function Frame({ children }: { children: ReactNode }) {
             <SidebarTrigger className="-ml-2 md:hidden" />
             <Where />
             <div className="ml-auto flex items-center gap-2">
-              <Button variant="outline" onClick={() => setSearching(true)} className="text-muted-foreground max-sm:size-10 max-sm:justify-center max-sm:p-0! lg:w-64 lg:justify-start" aria-label="Rechercher">
+              <Button variant="outline" onClick={() => setSearching(true)} className="text-muted-foreground max-sm:size-10 max-sm:justify-center max-sm:p-0! xl:w-64 xl:justify-start" aria-label="Rechercher">
                 <SearchIcon data-icon="inline-start" />
                 <span className="max-sm:hidden">Rechercher</span>
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button aria-label="Créer"><PlusIcon data-icon="inline-start" /><span className="max-sm:hidden">Créer</span></Button>
+                  <Button variant="outline" aria-label="Créer" className="max-sm:size-10 max-sm:p-0!"><PlusIcon data-icon="inline-start" /><span className="max-sm:hidden">Créer</span></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuGroup>
@@ -94,7 +95,7 @@ function Frame({ children }: { children: ReactNode }) {
           <Offline />
           {children}
         </SidebarInset>
-        <SearchDialog open={searching} onOpenChange={setSearching} />
+        <SearchDialog admin={me.role === "admin"} open={searching} onOpenChange={setSearching} />
         <Dialog open={helping} onOpenChange={setHelping}>
           <DialogContent>
             <DialogHeader>
@@ -117,7 +118,7 @@ function Where() {
   return (
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap">
-        <BreadcrumbItem className={label ? "max-sm:hidden" : undefined}>
+        <BreadcrumbItem className={cn("whitespace-nowrap", label && "max-sm:hidden")}>
           {label && nav ? <BreadcrumbLink asChild><Link href={nav.href}>{section}</Link></BreadcrumbLink> : <BreadcrumbPage>{section}</BreadcrumbPage>}
         </BreadcrumbItem>
         {label ? (
@@ -145,12 +146,17 @@ function Offline() {
   );
 }
 
-function Menu({ me }: { me: { name: string; email: string; largeText: boolean } }) {
+function Menu({ me }: { me: { name: string; email: string; role: string; largeText: boolean } }) {
   const path = usePathname();
   const counts = useQuery(api.nav.counts, {});
   const { setOpenMobile } = useSidebar();
   const save = useSave(api.auth.updateMe);
   const active = activeNav(path)?.href;
+  // sur un écran bas ou en texte agrandi, la rubrique ouverte reste visible dans le menu
+  useEffect(() => {
+    const id = requestAnimationFrame(() => void document.querySelector('[data-sidebar="content"] [aria-current="page"]')?.scrollIntoView({ block: "nearest" }));
+    return () => cancelAnimationFrame(id);
+  }, [active, me.largeText]);
   const signOut = async () => {
     const token = getSession();
     if (token && convexUrl) await new ConvexHttpClient(convexUrl).mutation(api.auth.signOut, { session: token }).catch(() => undefined);
@@ -158,15 +164,16 @@ function Menu({ me }: { me: { name: string; email: string; largeText: boolean } 
   };
   return (
     <Sidebar className="border-none desktop:pt-7">
+      <nav aria-label="Menu principal" className="contents">
       <SidebarHeader className="px-5 pt-5 pb-2">
         <Link href="/" onClick={() => setOpenMobile(false)} className="w-fit rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
           <Image src="/logo.svg" alt="Aïssa Events, accueil" width={1162} height={356} priority className="h-11 w-auto brightness-0 invert sepia-[.35] saturate-[1.6]" />
         </Link>
       </SidebarHeader>
       <SidebarContent className="px-1">
-        {NAV.map((g, n) => (
-          <SidebarGroup key={g.title ?? n}>
-            {g.title ? <SidebarGroupLabel>{g.title}</SidebarGroupLabel> : null}
+        {navFor(me.role === "admin").map((g, n) => (
+          <SidebarGroup key={g.title ?? n} className="py-1.5 [@media(max-height:50rem)]:py-0.5">
+            {g.title ? <SidebarGroupLabel className="[@media(max-height:50rem)]:h-7">{g.title}</SidebarGroupLabel> : null}
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
                 {g.items.map((i) => {
@@ -211,6 +218,7 @@ function Menu({ me }: { me: { name: string; email: string; largeText: boolean } 
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+      </nav>
     </Sidebar>
   );
 }

@@ -75,8 +75,8 @@ export async function limit(ctx: MutationCtx, key: string, max: number, windowMs
   else await ctx.db.insert("rateLimits", { key, times: [now] });
 }
 
-/** Texte saisi par une personne : espaces réduits, longueur bornée. */
-export const clean = (s: string | undefined, max = 200): string => (s ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, max);
+/** Texte saisi par une personne : espaces réduits, longueur bornée, sans les caractères qui inversent le sens de lecture. */
+export const clean = (s: string | undefined, max = 200): string => (s ?? "").replace(/[\u202a-\u202e\u2066-\u2069]/g, "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, max);
 export const optional = (s: string | undefined, max = 200): string | undefined => clean(s, max) || undefined;
 /** Un montant ou une quantité venus de l'écran : entier de centimes, borné. */
 export function money(cents: number, what = "Ce montant", min = 0): number {

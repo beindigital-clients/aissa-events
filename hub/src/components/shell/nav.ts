@@ -5,6 +5,8 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   count?: "demandes" | "achats" | "materiel";
+  /** Réservé à l'administration : absent du menu et de la recherche des autres. */
+  admin?: true;
   /** Aide affichée par le bouton « Aide » : trois phrases au plus. */
   help: string;
 }
@@ -20,7 +22,7 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     title: "Ventes",
     items: [
       { href: "/clients", label: "Clients", icon: UsersIcon, help: "Vos clients, leurs coordonnées, leurs devis et leurs factures. Cliquez sur un nom pour ouvrir sa fiche." },
-      { href: "/catalogue", label: "Catalogue", icon: BoxesIcon, help: "Toutes vos prestations, avec le prix de vente, le coût et la marge. Ces lignes servent à composer les devis." },
+      { href: "/catalogue", label: "Catalogue", icon: BoxesIcon, help: "Toutes vos prestations, avec leur prix de vente et leur coût. Ces lignes servent à composer les devis." },
       { href: "/devis", label: "Devis et factures", icon: FileTextIcon, help: "Le client signe le devis et le contrat en ligne. L'événement, les factures et les commandes se créent alors tout seuls." },
     ],
   },
@@ -35,11 +37,12 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
   {
     title: "Gestion",
     items: [
-      { href: "/finances", label: "Finances", icon: ChartNoAxesColumnIcon, help: "Les entrées, les sorties et la marge de chaque événement, calculées à partir des devis, des factures et des commandes." },
+      { href: "/finances", admin: true, label: "Finances", icon: ChartNoAxesColumnIcon, help: "Les entrées, les sorties et la marge de chaque événement, calculées à partir des devis, des factures et des commandes." },
       { href: "/site", label: "Mon site", icon: GlobeIcon, help: "Choisissez une page, modifiez un texte ou une photo, puis mettez en ligne. Une version précédente peut toujours être restaurée." },
     ],
   },
 ];
 export const SETTINGS_HELP = "Vos coordonnées, vos conditions, votre contrat et les accès. Ces réglages remplissent les prochains devis : ceux déjà envoyés ne changent pas.";
+export const navFor = (admin: boolean) => NAV.map((g) => ({ ...g, items: g.items.filter((i) => admin || !i.admin) }));
 export const allNav = NAV.flatMap((g) => g.items);
 export const activeNav = (path: string): NavItem | undefined => allNav.find((i) => (i.href === "/" ? path === "/" : path === i.href || path.startsWith(`${i.href}/`)));

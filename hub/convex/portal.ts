@@ -11,15 +11,15 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { explode } from "../shared/catalog";
+import { explode, includesOf } from "../shared/catalog";
 import { longDay } from "../shared/dates";
-import { DECOR_STYLES, ROOMS } from "../shared/labels";
+import { DECOR_STYLES, ROOMS, greeting } from "../shared/labels";
 import { formatCents } from "../shared/money";
 import { MAX_FILE, saveFile } from "./files";
 import { isSecretToken, sha256Hex } from "./lib/authCore";
 import { fail, publicAction, publicMutation, publicQuery, query } from "./lib/functions";
 import { catalogMap, clean, limit, log, occupancy, optional, todayParis } from "./model/core";
-import { acceptAmendment, amendmentChanges, closeQuote, emailInvoice, quoteHash, same, signQuote, tickTask } from "./model/engine";
+import { acceptAmendment, amendmentChanges, amendmentHash, closeQuote, hoursAfter, quoteHash, readable, same, signQuote, tickTask } from "./model/engine";
 import { canEmail, mailReady, portalUrl, queueEmail } from "./model/mail";
 import { settingsOf } from "./model/settings";
 
@@ -32,7 +32,6 @@ const CLIENT = { by: "client" } as const;
 // ------------------------------------------------------------------------------------------------ lecture
 
 const quoteOf = async (ctx: QueryCtx, token: string): Promise<Doc<"quotes"> | null> => (isSecretToken(token) ? ctx.db.query("quotes").withIndex("by_token", (q) => q.eq("token", token)).unique() : null);
-const amendmentHash = (a: Doc<"amendments">): Promise<string> => sha256Hex(JSON.stringify([a.number, a.before, a.after]));
 const inventoryHash = (i: Doc<"inventories">): Promise<string> => sha256Hex(JSON.stringify([i.phase, i.rooms]));
 /** Un état des lieux se signe quand toutes les pièces sont vérifiées et chaque problème décrit. */
 const inventoryReady = (i: Doc<"inventories">): boolean => ROOMS.every((r) => i.rooms.some((x) => x.key === r.key && (x.state === "ok" || !!x.note)));
@@ -48,21 +47,19 @@ async function contactOf(ctx: QueryCtx) {
 /** La modification partait d'un dossier qui a changé depuis : `acceptAmendment` la refuserait. */
 const isStale = (e: Doc<"events">, { before: b, after }: Doc<"amendments">): boolean =>
   e.totalCents !== b.totalCents || e.date !== b.date || e.guests !== b.guests || e.discountCents !== b.discountCents || !same(e.lines, b.lines) || (after.date !== e.date && after.date < todayParis());
-const newSlotTaken = async (ctx: QueryCtx, event: Doc<"events">, { after }: Doc<"amendments">): Promise<boolean> => {
-  const slot = { date: after.date, startTime: after.startTime ?? event.startTime, endTime: after.endTime ?? event.endTime };
+const newSlotTaken = async (ctx: QueryCtx, event: Doc<"events">, a: Doc<"amendments">): Promise<boolean> => {
+  const slot = { date: a.after.date, ...hoursAfter(event, a) };
   if (slot.date === event.date && slot.startTime === event.startTime && slot.endTime === event.endTime) return false;
   return (await occupancy(ctx, { ...slot, venue: event.venue, exceptEventId: event._id })).confirmed.length > 0;
 };
 
-async function viewOf(ctx: QueryCtx, q: Doc<"quotes">) {
-  const [client, event, settings, items, contact] = await Promise.all([ctx.db.get(q.clientId), q.eventId ? ctx.db.get(q.eventId) : null, settingsOf(ctx), catalogMap(ctx), contactOf(ctx)]);
-  /** Une formule se détaille en éléments. Ceux qui sont internes (charges du lieu) ne se montrent pas. */
+async function viewOf(ctx: QueryCtx, stored: Doc<"quotes">) {
+  const [client, event, settings, items, contact] = await Promise.all([ctx.db.get(stored.clientId), stored.eventId ? ctx.db.get(stored.eventId) : null, settingsOf(ctx), catalogMap(ctx), contactOf(ctx)]);
+  const q = readable(stored, items);
+  /** Une formule se détaille en éléments, tels qu'ils étaient à l'envoi. */
   const lineView = (l: Doc<"quotes">["lines"][number]) => ({
     name: l.name, description: l.description, unit: l.unit, qty: l.qty, priceCents: l.priceCents,
-    includes: ((l.itemId && items.get(l.itemId)?.components) || []).flatMap((c) => {
-      const it = items.get(c.itemId);
-      return it && !it.internal ? [{ name: it.name, qty: c.qty }] : [];
-    }),
+    includes: includesOf(l, items),
   });
   const quote = {
     number: q.number, status: q.status, hash: await quoteHash(q), sentAt: q.sentAt, validUntil: q.validUntil, message: q.message,
@@ -238,7 +235,7 @@ export const sign = publicMutation({
     if (q.status === "signe") throw fail("Ce devis est déjà signé.");
     if (q.status !== "envoye") throw fail("Ce devis ne peut plus être signé. Écrivez à Aïssa Events.");
     if (!a.agreed) throw fail("Cochez la case pour accepter le devis et le contrat.");
-    if (a.hash !== (await quoteHash(q))) throw fail("Le devis a changé pendant votre lecture. Relisez-le, puis signez.");
+    if (a.hash !== (await quoteHash(readable(q, await catalogMap(ctx))))) throw fail("Le devis a changé pendant votre lecture. Relisez-le, puis signez.");
     const { confirmed } = await occupancy(ctx, { date: q.eventDate, venue: q.venue, startTime: q.startTime, endTime: q.endTime, exceptEventId: q.eventId });
     if (confirmed.length) throw fail("Cette date vient d'être réservée. Écrivez à Aïssa Events pour en choisir une autre.");
     await signQuote(ctx, q._id, await signatureOf(ctx, a.name), CLIENT);
@@ -297,12 +294,10 @@ export const accept = publicMutation({
     if (isStale(event, am)) throw fail("Votre dossier a changé depuis l'envoi de cette modification. Écrivez à Aïssa Events, qui vous en enverra une nouvelle.");
     if (await newSlotTaken(ctx, event, am)) throw fail("Le nouvel horaire vient d'être réservé. Écrivez à Aïssa Events pour en choisir un autre.");
     const sig = await signatureOf(ctx, a.name);
-    const before = new Set((await ctx.db.query("invoices").withIndex("by_event", (x) => x.eq("eventId", event._id)).collect()).map((i) => i._id));
     await acceptAmendment(ctx, am._id, sig, CLIENT);
-    for (const i of await ctx.db.query("invoices").withIndex("by_event", (x) => x.eq("eventId", event._id)).collect()) if (!before.has(i._id) && i.kind === "complement") await emailInvoice(ctx, i._id, false);
-    // `acceptAmendment` prévient Aïssa ; ici, le client reçoit la trace de son accord
+    // `acceptAmendment` prévient Aïssa et envoie la facture ou l'avoir ; ici, le client reçoit la trace de son accord
     const client = await ctx.db.get(q.clientId);
-    if (canEmail(client)) await queueEmail(ctx, { to: client.email, toName: client.name, kind: "modification", subject: "Votre modification est enregistrée", body: `Bonjour ${client.contactName ?? client.name},\n\nVotre accord sur la modification ${am.number} est enregistré. Le nouveau total est de ${formatCents(am.after.totalCents)}.\n\nMerci,\nAïssa`, action: { label: "Ouvrir mon espace client", url: portalUrl(q.token) }, quoteId: q._id, eventId: event._id });
+    if (canEmail(client)) await queueEmail(ctx, { to: client.email, toName: client.name, kind: "modification", subject: "Votre modification est enregistrée", body: `${greeting(client)},\n\nVotre accord sur la modification ${am.number} est enregistré. Le nouveau total est de ${formatCents(am.after.totalCents)}.\n\nMerci,\n${(await settingsOf(ctx)).ownerName}`, action: { label: "Ouvrir mon espace client", url: portalUrl(q.token) }, quoteId: q._id, eventId: event._id });
     return null;
   },
 });

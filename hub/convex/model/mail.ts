@@ -27,7 +27,8 @@ export interface EmailInput {
 
 export async function queueEmail(ctx: MutationCtx, { now, ...input }: EmailInput): Promise<Id<"emails">> {
   const ready = mailReady();
-  const id = await ctx.db.insert("emails", { ...input, status: ready ? "attente" : "manuel", createdAt: Date.now() });
+  // sans messagerie, un lien d'accès se copie à l'écran : il n'a rien à faire ici en clair
+  const id = await ctx.db.insert("emails", { ...input, action: !ready && input.kind === "acces" ? undefined : input.action, status: ready ? "attente" : "manuel", createdAt: Date.now() });
   if (ready) await ctx.scheduler.runAfter(now ? 0 : SEND_DELAY_MS, internal.outbox.send, { id });
   return id;
 }

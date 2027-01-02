@@ -1,7 +1,7 @@
 /** Fabrication des PDF, dans le navigateur. Chargé à la demande par `download.tsx`. Les polices et le logo sont dans `public/documents`. */
 import { Document, Font, Image, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
 import type { ReactElement, ReactNode } from "react";
-import { lineTotal, linesTotal } from "@shared/catalog";
+import { includesText, lineTotal, linesTotal } from "@shared/catalog";
 import { capital, dayInParis, frenchTime, longDay, timeInParis, type Day } from "@shared/dates";
 import { PAY_METHODS } from "@shared/labels";
 import { formatCents, formatQty, share, toHt, vatOf, type Vat } from "@shared/money";
@@ -127,10 +127,11 @@ function Table({ lines, unit, label = "Prestation" }: { lines: DocLine[]; unit: 
         <T style={s.num}>Total</T>
       </View>
       {lines.map((l, i) => (
-        <View key={i} style={s.row} wrap={(l.description?.length ?? 0) > 700}>
+        <View key={i} style={s.row} wrap={(l.description?.length ?? 0) + includesText(l.includes).length > 700}>
           <View style={s.name}>
             <T style={s.bold}>{l.name}</T>
             {l.description ? <T style={s.soft}>{l.description}</T> : null}
+            {l.includes?.length ? <T style={s.soft}>{includesText(l.includes)}</T> : null}
           </View>
           <T style={s.qty}>{[formatQty(l.qty), l.unit && ` ${plural(l.unit, l.qty)}`]}</T>
           <T style={s.num}>{euros(l.priceCents)}</T>
@@ -236,7 +237,7 @@ function Facture({ d }: { d: FactureData }) {
   const pro = d.client.kind === "entreprise" || !!d.client.siret;
   const c = d.company;
   const label = d.vat.mode === "franchise" ? (credit ? "Total de l'avoir" : "Total à payer") : credit ? "Total de l'avoir TTC" : "Total à payer TTC";
-  const note = !d.number ? "Projet, sans valeur de facture" : d.status === "annulee" ? (credit ? undefined : "Annulée par un avoir") : d.status === "payee" ? (credit ? "Réglé" : "Payée") : undefined;
+  const note = !d.number ? "Projet, sans valeur de facture" : d.status === "annulee" ? (credit ? undefined : "Annulée par un avoir") : d.status === "payee" ? (credit ? "Remboursé" : "Payée") : undefined;
   const gross = d.detail ? linesTotal(d.detail.lines) : 0;
   const ht = (v: number) => toHt(v, d.vat);
   return (
@@ -278,7 +279,7 @@ function Facture({ d }: { d: FactureData }) {
           <View style={s.totals} wrap={false}><Amounts cents={cents} vat={d.vat} label={label} /></View>
         </>
       )}
-      {d.status === "payee" && d.paidOn ? <T style={[s.block, s.bold]}>{`${credit ? "Réglé" : "Payée"} le ${on(d.paidOn)}${d.paidBy ? `, ${PAY_METHODS[d.paidBy].toLowerCase()}` : ""}.`}</T> : null}
+      {d.status === "payee" && d.paidOn ? <T style={[s.block, s.bold]}>{`${credit ? "Remboursé" : "Payée"} le ${on(d.paidOn)}${d.paidBy ? `, ${PAY_METHODS[d.paidBy].toLowerCase()}` : ""}.`}</T> : null}
       {credit ? null : (
         <View style={s.block} wrap={false}>
           <T style={s.h2}>Règlement</T>
@@ -305,7 +306,7 @@ function Avenant({ d }: { d: AvenantData }) {
       </View>
       {d.rows.map((r, i) => (
         <View key={i} style={s.row} wrap={false}>
-          <View style={s.name}><T style={s.bold}>{r.name}</T><T style={s.soft}>{`${CHANGE[r.kind]}, ${r.detail}`}</T></View>
+          <View style={s.name}><T style={s.bold}>{r.name}</T><T style={s.soft}>{`${CHANGE[r.kind]}, ${r.detail}`}</T>{r.includes ? <T style={s.soft}>{includesText(r.includes)}</T> : null}</View>
           <T style={[s.num, { width: 90 }]}>{euros(r.diffCents, true)}</T>
         </View>
       ))}

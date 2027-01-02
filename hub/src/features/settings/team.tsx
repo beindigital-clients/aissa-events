@@ -18,7 +18,7 @@ import { dayInParis, longDay } from "@shared/dates";
 
 type Role = "admin" | "equipe";
 const ROLE: Record<Role, { label: string; text: string }> = {
-  equipe: { label: "Équipe", text: "Prépare les devis, les événements, les commandes et les finances. Ne touche ni aux réglages ni aux accès." },
+  equipe: { label: "Équipe", text: "Prépare les devis, les événements, les commandes et le site. Ne voit ni les finances ni les marges, et ne touche ni aux réglages ni aux accès." },
   admin: { label: "Administration", text: "Peut tout faire, y compris modifier les réglages et ouvrir des accès." },
 };
 
@@ -113,7 +113,7 @@ function Invite({ onClose }: { onClose: () => void }) {
       </Panel>
     );
   return (
-    <Panel open onClose={onClose} title="Inviter une personne" footer={<><Button variant="outline" onClick={onClose}>Annuler</Button><ActionButton type="submit" form="inviter" pending={invite.pending}>Créer l&apos;invitation</ActionButton></>}>
+    <Panel open onClose={onClose} title="Inviter une personne" footer={<><Button variant="outline" onClick={onClose}>Revenir</Button><ActionButton type="submit" form="inviter" pending={invite.pending}>Créer l&apos;invitation</ActionButton></>}>
       <form id="inviter" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <FieldGroup>
           <Field data-invalid={noName || undefined}><FieldLabel htmlFor="inv-nom">Son nom</FieldLabel><Input id="inv-nom" autoFocus autoComplete="off" value={name} maxLength={80} aria-invalid={noName || undefined} onChange={(e) => setName(e.target.value)} />{noName ? <FieldError>Indiquez le nom de la personne.</FieldError> : null}</Field>

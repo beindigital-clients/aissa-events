@@ -11,9 +11,9 @@ import { useSession } from "@/lib/auth-client";
 export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-svh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className="flex items-center justify-center bg-sidebar px-8 py-8 lg:items-start lg:justify-start lg:p-12">
+      <header className="flex items-center justify-center bg-sidebar px-8 py-8 lg:items-start lg:justify-start lg:p-12">
         <Image src="/logo.svg" alt="Aïssa Events" width={1162} height={356} priority className="h-12 w-auto brightness-0 invert sepia-[.35] saturate-[1.6] lg:h-16" />
-      </div>
+      </header>
       <main className="flex items-start justify-center px-5 py-10 sm:px-10 lg:items-center">
         <div className="flex w-full max-w-md flex-col gap-8">{children}</div>
       </main>

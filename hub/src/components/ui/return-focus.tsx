@@ -3,7 +3,7 @@
 import * as React from "react"
 
 /**
- * Le retour du focus à la fermeture d'une fenêtre (`Dialog`, `AlertDialog`) ouverte par un état (`open`, sans bouton déclencheur
+ * Le retour du focus à la fermeture d'une fenêtre (`Dialog`, `AlertDialog`, `Sheet`) ouverte par un état (`open`, sans bouton déclencheur
  * Radix) : Radix ne sait alors pas à qui le rendre et le laisse à la page. On note l'élément qui avait le focus au moment où `open`
  * passe à vrai, avant que le contenu ne s'affiche (un champ en `autoFocus` le prendrait sinon), et le contenu le lui rend en se fermant.
  */

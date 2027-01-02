@@ -8,14 +8,14 @@ import { api } from "@convex/_generated/api";
 import type { Found } from "@convex/nav";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { isDay, shortDay } from "@shared/dates";
-import { allNav } from "./nav";
+import { navFor } from "./nav";
 import { matches } from "@/components/kit";
 import { isSearchShortcut } from "@/lib/keyboard-shortcuts";
 
 const ICON: Record<Found["kind"], LucideIcon> = { Client: UsersIcon, Demande: InboxIcon, Événement: CalendarDaysIcon, Devis: FileTextIcon, Facture: ReceiptIcon, Prestation: BoxesIcon, Prestataire: ContactIcon };
 
 /** Recherche générale : tout le hub, ouverte par le bouton du haut ou Ctrl/Cmd + K. */
-export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function SearchDialog({ admin, open, onOpenChange }: { admin: boolean; open: boolean; onOpenChange: (o: boolean) => void }) {
   const router = useRouter();
   const [term, setTerm] = useState("");
   const [asked, setAsked] = useState("");
@@ -33,7 +33,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     return () => window.removeEventListener("keydown", onKey);
   }, [onOpenChange]);
   const found = useQuery(api.nav.search, open && asked ? { term: asked } : "skip");
-  const pages = allNav.filter((n) => matches(term, n.label));
+  const pages = navFor(admin).flatMap((g) => g.items).filter((n) => matches(term, n.label));
   const change = (o: boolean) => {
     if (!o) setTerm("");
     onOpenChange(o);

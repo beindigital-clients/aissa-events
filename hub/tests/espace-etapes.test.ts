@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { api } from "../convex/_generated/api";
 import type { SignedView } from "../convex/portal";
+import { includesText } from "../shared/catalog";
 import { addDays, dayInParis } from "../shared/dates";
-import { announced, countdown, hour, ibanText, includesText, payLabel, progress, steps, toPay, whenText } from "../src/features/portal/model";
+import { announced, countdown, hour, ibanText, payLabel, progress, steps, toPay, whenText } from "../src/features/portal/model";
 import { hub } from "./support";
 
 const today = dayInParis(Date.now());
@@ -51,7 +52,7 @@ describe("les mots affichés", () => {
   it("dit l'état d'une facture", async () => {
     const i = (await view("Mariam")).invoices[0];
     const as = (x: Partial<typeof i>) => payLabel({ ...i, ...x }, today)?.label;
-    expect([as({ status: "payee" }), as({ status: "emise", dueOn: today }), as({ status: "emise", dueOn: addDays(today, -1) }), as({ status: "prevue" }), as({ kind: "avoir", status: "payee" })]).toEqual(["Payé", "À régler", "En retard", undefined, "Réglé"]);
+    expect([as({ status: "payee" }), as({ status: "emise", dueOn: today }), as({ status: "emise", dueOn: addDays(today, -1) }), as({ status: "prevue" }), as({ kind: "avoir", status: "payee" })]).toEqual(["Payé", "À régler", "En retard", undefined, "Remboursé"]);
   });
   it("écrit les heures, les jours et l'IBAN", () => {
     expect([hour("14:00"), hour("14:30")]).toEqual(["14\u00a0h", "14\u00a0h\u00a030"]);
@@ -60,7 +61,7 @@ describe("les mots affichés", () => {
     expect(ibanText("FR76 30001007 9412")).toBe("FR76 3000 1007 9412");
   });
   it("détaille une formule sans deviner de pluriel ni abîmer un sigle", () => {
-    const line = { name: "Pack", unit: "forfait", qty: 1, priceCents: 0, includes: [{ name: "Chaise Napoléon", qty: 50 }, { name: "DJ professionnel", qty: 1 }] } as never;
-    expect(includesText(line)).toBe("50 × chaise Napoléon, DJ professionnel");
+    expect(includesText([{ name: "Chaise Napoléon", qty: 50 }, { name: "DJ professionnel", qty: 1 }])).toBe("Comprend : 50 × chaise Napoléon, DJ professionnel.");
+    expect(includesText([])).toBe("");
   });
 });

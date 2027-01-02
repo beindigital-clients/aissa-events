@@ -89,7 +89,7 @@ function Body({ f, period, day, onPeriod }: { f: Overview; period: Period; day: 
           ]}
         />
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
+      <div className="grid items-start gap-6 xl:grid-cols-[2fr_1fr]">
         <Flow bars={f.bars} period={period} day={day} onPeriod={onPeriod} />
         <Section title="Charges fixes, HT">
           {fixed.length ? (

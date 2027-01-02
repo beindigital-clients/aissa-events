@@ -111,7 +111,7 @@ function QuickClient({ initial, onBack, onDone }: { initial: ClientDraft; onBack
       <ClientFields quick focus prefix={prefix} draft={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} errors={tried ? errors : {}} />
       {similar ? <SimilarClient found={similar} onUse={onDone} /> : null}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onBack}>Revenir</Button>
+        <Button type="button" variant="outline" onClick={onBack}>Revenir</Button>
         <ActionButton pending={create.pending} onClick={() => void submit()}>{similar ? "Créer quand même" : "Créer le client"}</ActionButton>
       </div>
     </div>

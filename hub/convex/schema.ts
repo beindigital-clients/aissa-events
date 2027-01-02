@@ -20,6 +20,11 @@ export const vLine = v.object({
   /** Coût unitaire hors taxes et prestataire, pour une ligne libre. */
   costCents: v.optional(v.number()),
   vendorId: v.optional(v.id("vendors")),
+  /** Composition gardée à l'envoi, pour une unité : le catalogue peut changer ensuite. `leaves` porte des coûts : jamais montré au client. */
+  frozen: v.optional(v.object({
+    includes: v.array(v.object({ name: v.string(), qty: v.number() })),
+    leaves: v.array(v.object({ itemId: v.optional(v.id("catalogItems")), name: v.string(), qty: v.number(), costCents: v.number(), source: vSource, vendorId: v.optional(v.id("vendors")), stockItemId: v.optional(v.id("stockItems")) })),
+  })),
 });
 export const vClause = v.object({ key: v.string(), title: v.string(), body: v.string(), fixed: v.boolean() });
 export const vChecklistStep = v.object({ key: v.string(), label: v.string(), offsetDays: v.number(), who: v.string() });
@@ -159,6 +164,8 @@ export default defineSchema({
       already: v.optional(v.array(v.object({ number: v.string(), label: v.string(), cents: v.number() }))),
     })),
     paidOn: v.optional(v.string()), paidBy: v.optional(vPayMethod), remindedAt: v.optional(v.number()),
+    /** Avoir réglé en même temps que cette facture, dont il a été déduit. Lui-même s'il a été remboursé à part. */
+    paidWithId: v.optional(v.id("invoices")),
   }).index("by_status", ["status", "dueOn"]).index("by_event", ["eventId"]).index("by_client", ["clientId"]).index("by_number", ["number"]).index("by_paid", ["paidOn"]),
 
   // ------------------------------------------------------------------ événements
@@ -212,6 +219,8 @@ export default defineSchema({
   emails: defineTable({
     to: v.string(), toName: v.optional(v.string()), subject: v.string(), body: v.string(), action: v.optional(v.object({ label: v.string(), url: v.string() })), status: lit("attente", "envoye", "echec", "manuel"), kind: v.string(), error: v.optional(v.string()),
     requestId: v.optional(v.id("requests")), quoteId: v.optional(v.id("quotes")), eventId: v.optional(v.id("events")), invoiceId: v.optional(v.id("invoices")), orderId: v.optional(v.id("orders")), createdAt: v.number(), sentAt: v.optional(v.number()),
+    /** L'envoi a commencé : l'action qui a écrit ce message ne s'annule plus. */
+    sendingAt: v.optional(v.number()),
   }).index("by_status", ["status", "createdAt"]).index("by_event", ["eventId"]).index("by_quote", ["quoteId"]),
   /** Journal lisible : « Devis D-2027-001 signé par Inès ». */
   activity: defineTable({ at: v.number(), text: v.string(), kind: v.string(), by: lit("equipe", "client", "systeme"), userId: v.optional(v.id("users")), eventId: v.optional(v.id("events")), requestId: v.optional(v.id("requests")), quoteId: v.optional(v.id("quotes")), clientId: v.optional(v.id("clients")) }).index("by_at", ["at"]).index("by_event", ["eventId", "at"]),

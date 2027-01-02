@@ -4,7 +4,7 @@
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { costsOf, linesTotal, type CatalogLike, type Costs } from "../../shared/catalog";
+import { costsOf, freezeLines, linesTotal, refreshCosts, type CatalogLike, type Costs } from "../../shared/catalog";
 import { addDays, daysBetween, isDay, longDay, shortDay, type Day } from "../../shared/dates";
 import { formatCents, formatQty, share } from "../../shared/money";
 import { amendmentChanges } from "../../shared/quotes";
@@ -13,6 +13,7 @@ import { fail } from "../lib/functions";
 import { assertFree, catalogMap, log, must, nextNumber, todayParis } from "./core";
 import { canEmail, portalUrl, queueEmail } from "./mail";
 import { companyOf, settingsOf } from "./settings";
+import { greeting } from "../../shared/labels";
 
 type Signature = NonNullable<Doc<"quotes">["signature"]>;
 export type Actor = { by: "equipe" | "client" | "systeme"; userId?: Id<"users"> };
@@ -30,9 +31,22 @@ const minDay = (a: Day, b: Day): Day => (a < b ? a : b);
 /** Une signature à enregistrer. `at` : jour de signature d'un document papier, sinon maintenant. */
 export type SignatureInput = Omit<Signature, "at" | "hash"> & { at?: number };
 
-/** Empreinte de ce que le client a lu : prestations, prix, date et contrat. */
+/** Empreinte de ce que le client a lu : prestations et ce qu'elles comprennent, prix, date et contrat. */
 export const quoteHash = (q: Doc<"quotes">): Promise<string> =>
-  sha256Hex(JSON.stringify([q.number, q.eventName, q.eventDate, q.startTime ?? "", q.endTime ?? "", q.guests, q.venue, q.venueAddress ?? "", q.lines.map((l) => [l.name, l.description ?? "", l.qty, l.priceCents]), q.discountCents, q.totalCents, q.vatMode, q.vatRateBp, q.depositPct, q.balanceDays, q.cautionCents, q.validUntil, q.message ?? "", q.clauses.map((c) => [c.title, c.body]), Object.entries(q.company).sort(([a], [b]) => (a < b ? -1 : 1))]));
+  sha256Hex(JSON.stringify([q.number, q.eventName, q.eventDate, q.startTime ?? "", q.endTime ?? "", q.guests, q.venue, q.venueAddress ?? "", q.lines.map((l) => [l.name, l.description ?? "", l.qty, l.priceCents, ...(l.frozen?.includes.length ? [l.frozen.includes.map((c) => [c.name, c.qty])] : [])]), q.discountCents, q.totalCents, q.vatMode, q.vatRateBp, q.depositPct, q.balanceDays, q.cautionCents, q.validUntil, q.message ?? "", q.clauses.map((c) => [c.title, c.body]), Object.entries(q.company).sort(([a], [b]) => (a < b ? -1 : 1))]));
+
+/** Le devis tel que le client le lit : un devis parti sans sa composition montre celle du catalogue, et c'est elle qu'il signe. Un devis signé ne change plus. */
+export const readable = (q: Doc<"quotes">, items: ReadonlyMap<string, CatalogLike>): Doc<"quotes"> => (q.status === "signe" ? q : { ...q, lines: freezeLines(q.lines, items, q.lines) });
+
+/** Empreinte d'une modification : tout sauf les coûts, que le client ne voit pas. */
+export const amendmentHash = (a: Pick<Doc<"amendments">, "number" | "before" | "after">): Promise<string> => {
+  const read = (t: Doc<"amendments">["after"]) => ({ ...t, lines: t.lines.map(({ frozen, ...l }) => (frozen ? { ...l, includes: frozen.includes.map((c) => [c.name, c.qty]) } : l)) });
+  return sha256Hex(JSON.stringify([a.number, read(a.before), read(a.after)]));
+};
+
+/** Horaires après accord : ceux de la modification si elle les change, sinon ceux du dossier, même corrigés depuis l'envoi. */
+export const hoursAfter = (event: Doc<"events">, { before: b, after: a }: Pick<Doc<"amendments">, "before" | "after">): { startTime?: string; endTime?: string } =>
+  a.startTime && a.endTime && (a.startTime !== b.startTime || a.endTime !== b.endTime) ? { startTime: a.startTime, endTime: a.endTime } : { startTime: event.startTime, endTime: event.endTime };
 
 // ------------------------------------------------------------------------------------------------ événement en option
 
@@ -66,7 +80,9 @@ export async function closeQuote(ctx: MutationCtx, quoteId: Id<"quotes">, as: "r
 
 /** Le client accepte le devis et le contrat : événement confirmé, factures, commandes et liste de préparation créés d'un coup. */
 export async function signQuote(ctx: MutationCtx, quoteId: Id<"quotes">, sig: SignatureInput, actor: Actor): Promise<Id<"events">> {
-  const q = await must(ctx, quoteId, "Ce devis");
+  const stored = await must(ctx, quoteId, "Ce devis");
+  const items = await catalogMap(ctx);
+  const q = readable(stored, items);
   const today = todayParis();
   if (q.status === "signe") throw fail("Ce devis est déjà signé.");
   if (q.status !== "envoye" && sig.way === "en_ligne") throw fail("Ce devis ne peut plus être signé. Contactez Aïssa Events.");
@@ -78,11 +94,11 @@ export async function signQuote(ctx: MutationCtx, quoteId: Id<"quotes">, sig: Si
 
   const at = Date.now();
   if (sig.at !== undefined && sig.at > at) throw fail("La date de signature est dans le futur.");
-  await ctx.db.patch(quoteId, { status: "signe", signature: { ...sig, at: sig.at ?? at, hash: await quoteHash(q) }, updatedAt: at });
+  await ctx.db.patch(quoteId, { status: "signe", lines: q.lines, signature: { ...sig, at: sig.at ?? at, hash: await quoteHash(q) }, updatedAt: at });
   const eventId = await ensureOption(ctx, q);
-  const items = await catalogMap(ctx);
-  const costs = costsOf(q.lines, items);
-  await ctx.db.patch(eventId, { status: "confirme", planned: plannedOf(costs) });
+  const lines = refreshCosts(q.lines, items);
+  const costs = costsOf(lines, items);
+  await ctx.db.patch(eventId, { status: "confirme", lines, planned: plannedOf(costs) });
 
   await createInvoices(ctx, q, eventId, actor);
   // un prestataire au coût encore inconnu se réserve aussi : sa commande part alors de zéro
@@ -97,8 +113,8 @@ export async function signQuote(ctx: MutationCtx, quoteId: Id<"quotes">, sig: Si
   const client = await ctx.db.get(q.clientId);
   await log(ctx, { kind: "signature", text: `Devis ${q.number} signé par ${sig.name}${sig.way === "papier" ? ", sur papier" : ""}`, ...actor, eventId, quoteId, clientId: q.clientId });
   if (sig.way === "en_ligne") {
-    if (canEmail(client)) await queueEmail(ctx, { to: client.email, toName: client.name, kind: "signature", subject: `Votre réservation du ${longDay(q.eventDate)}`, body: `Bonjour ${client.contactName ?? client.name},\n\nVotre devis ${q.number} est signé. ${deposit > 0 ? `La date du ${longDay(q.eventDate)} sera bloquée à la réception de l'acompte de ${formatCents(deposit)}.` : `La date du ${longDay(q.eventDate)} est réservée.`}\n\nVotre espace client réunit votre devis, votre contrat et vos factures.`, action: { label: "Ouvrir mon espace client", url: portalUrl(q.token) }, quoteId, eventId });
     const s = await settingsOf(ctx);
+    if (canEmail(client)) await queueEmail(ctx, { to: client.email, toName: client.name, kind: "signature", subject: `Votre réservation du ${longDay(q.eventDate)}`, body: `${greeting(client)},\n\nVotre devis ${q.number} est signé. ${deposit > 0 ? `La date du ${longDay(q.eventDate)} sera bloquée à la réception de l'acompte de ${formatCents(deposit)}.` : `La date du ${longDay(q.eventDate)} est réservée.`}\n\nVotre espace client réunit votre devis, votre contrat et vos factures.\n\nMerci,\n${s.ownerName}`, action: { label: "Ouvrir mon espace client", url: portalUrl(q.token) }, quoteId, eventId });
     if (s.email) await queueEmail(ctx, { to: s.email, kind: "alerte", subject: `${sig.name} a signé le devis ${q.number}`, body: `${q.eventName}, ${longDay(q.eventDate)}.\nMontant : ${formatCents(q.totalCents)}.\n\nL'événement, les factures et les commandes sont prêts dans le hub.`, action: { label: "Ouvrir le dossier", url: `${process.env.APP_URL ?? ""}/evenements/${eventId}` }, quoteId, eventId });
   }
   return eventId;
@@ -147,13 +163,15 @@ export async function issueInvoice(ctx: MutationCtx, id: Id<"invoices">, actor: 
   const inv = await must(ctx, id, "Cette facture");
   if (inv.status !== "prevue") throw fail("Cette facture est déjà émise.");
   const today = todayParis();
+  // tout ce qui peut échouer passe avant le numéro
   const client = await must(ctx, inv.clientId, "Ce client");
-  const number = await nextNumber(ctx, "facture");
+  const detail = await invoiceDetail(ctx, inv);
   const s = await settingsOf(ctx);
+  const number = await nextNumber(ctx, "facture");
   await ctx.db.patch(id, {
     number, status: "emise", issuedAt: Date.now(), issueOn: today, dueOn: maxDay(inv.dueOn, today), company: companyOf(s),
     clientSnapshot: { name: client.name, address: client.address ?? "", email: client.email ?? "", siret: client.siret ?? "", contactName: client.contactName, kind: client.kind },
-    detail: await invoiceDetail(ctx, inv),
+    detail,
   });
   await log(ctx, { kind: "facture", text: `${KIND[inv.kind]} ${number} émis, ${formatCents(inv.amountCents)}`, ...actor, eventId: inv.eventId, clientId: inv.clientId });
 }
@@ -165,7 +183,7 @@ async function invoiceDetail(ctx: MutationCtx, inv: Doc<"invoices">): Promise<Do
   if (inv.kind !== "solde") return base;
   const already = (await eventInvoices(ctx, inv.eventId)).flatMap((i) => (i._id !== inv._id && i.number && (i.status === "emise" || i.status === "payee") ? [{ number: i.number, label: KIND[i.kind], cents: i.amountCents }] : []));
   if (event.totalCents - already.reduce((a, i) => a + i.cents, 0) !== inv.amountCents) return base;
-  return { ...base, lines: event.lines, discountCents: event.discountCents, totalCents: event.totalCents, already };
+  return { ...base, lines: event.lines.map(({ frozen, ...l }) => (void frozen, l)), discountCents: event.discountCents, totalCents: event.totalCents, already };
 }
 
 const eventInvoices = (ctx: MutationCtx, eventId: Id<"events">): Promise<Doc<"invoices">[]> => ctx.db.query("invoices").withIndex("by_event", (q) => q.eq("eventId", eventId)).collect();
@@ -176,19 +194,19 @@ const sumOf = (list: readonly Doc<"invoices">[]): number => list.reduce((a, i) =
 /** Une facture émise part au client, avec le lien de son espace. */
 export async function emailInvoice(ctx: MutationCtx, id: Id<"invoices">, reminder: boolean): Promise<boolean> {
   const inv = await must(ctx, id, "Cette facture");
-  const [client, quote] = await Promise.all([ctx.db.get(inv.clientId), ctx.db.get(inv.quoteId)]);
+  const [client, quote, { ownerName }] = await Promise.all([ctx.db.get(inv.clientId), ctx.db.get(inv.quoteId), settingsOf(ctx)]);
   if (!canEmail(client) || !quote || !inv.number) return false;
   const credit = inv.kind === "avoir";
   const owed = credit ? inv.amountCents : inv.amountCents + sumOf(await openCredits(ctx, inv));
-  const hello = `Bonjour ${client.contactName ?? client.name},`;
+  const hello = `${greeting(client)},`;
   const what = `${KIND[inv.kind].toLowerCase()} de ${formatCents(Math.abs(owed))}`;
   await queueEmail(ctx, {
     to: client.email, toName: client.name, kind: reminder ? "relance" : "facture", subject: reminder ? `Rappel : ${what} à régler` : `Votre ${credit ? "avoir" : "facture"} ${inv.number}`,
     body: credit
-      ? `${hello}\n\nVotre avoir ${inv.number} est prêt : ${formatCents(Math.abs(owed))} en votre faveur.\n\nBien à vous,\nAïssa`
+      ? `${hello}\n\nVotre avoir ${inv.number} est prêt : ${formatCents(Math.abs(owed))} en votre faveur.\n\nBien à vous,\n${ownerName}`
       : reminder
-      ? `${hello}\n\nSauf erreur de ma part, je n'ai pas encore reçu votre ${what}, attendu le ${longDay(inv.dueOn)}. Si le paiement est parti, ne tenez pas compte de ce message.\n\nMerci d'avance,\nAïssa`
-      : `${hello}\n\nVotre facture ${inv.number} est prête : ${what}, à régler avant le ${longDay(inv.dueOn)}.\n\nMerci,\nAïssa`,
+      ? `${hello}\n\nSauf erreur de ma part, je n'ai pas encore reçu votre ${what}, attendu le ${longDay(inv.dueOn)}. Si le paiement est parti, ne tenez pas compte de ce message.\n\nMerci d'avance,\n${ownerName}`
+      : `${hello}\n\nVotre facture ${inv.number} est prête : ${what}, ${inv.status === "payee" ? "déjà payé" : inv.status === "annulee" ? "annulé" : `à régler avant le ${longDay(inv.dueOn)}`}.\n\nMerci,\n${ownerName}`,
     action: { label: credit ? "Voir l'avoir" : "Voir la facture", url: portalUrl(quote.token) }, invoiceId: id, eventId: inv.eventId,
   });
   return true;
@@ -198,43 +216,65 @@ export async function payInvoice(ctx: MutationCtx, id: Id<"invoices">, paid: { o
   const inv = await must(ctx, id, "Cette facture");
   if (!isDay(paid.on)) throw fail("Indiquez la date du paiement.");
   if (paid.on > todayParis()) throw fail("La date du paiement est dans le futur.");
+  const ref = inv.kind === "avoir" && inv.refInvoiceId ? await ctx.db.get(inv.refInvoiceId) : null;
+  if (ref?.status === "emise") throw fail(`Cet avoir se déduit de la facture ${ref.number}, pas encore réglée : il n'y a rien à rembourser.`);
   if (inv.status === "prevue") await issueInvoice(ctx, id, actor);
   else if (inv.status !== "emise") throw fail(inv.status === "payee" ? "Cette facture est déjà réglée." : "Cette facture est annulée.");
   // un avoir sur une facture pas encore payée se déduit du paiement : les deux se règlent ensemble
   const credits = inv.kind === "avoir" ? [] : await openCredits(ctx, inv);
-  for (const c of credits) await ctx.db.patch(c._id, { status: "payee", paidOn: paid.on, paidBy: paid.by });
-  await ctx.db.patch(id, { status: "payee", paidOn: paid.on, paidBy: paid.by });
+  for (const c of credits) await ctx.db.patch(c._id, { status: "payee", paidOn: paid.on, paidBy: paid.by, paidWithId: id });
+  await ctx.db.patch(id, { status: "payee", paidOn: paid.on, paidBy: paid.by, ...(inv.kind === "avoir" ? { paidWithId: id } : {}) });
   const number = (await ctx.db.get(id))?.number ?? "";
   if (inv.kind === "acompte" || inv.kind === "solde") await tickTask(ctx, inv.eventId, inv.kind, true);
   await log(ctx, { kind: "paiement", text: `${KIND[inv.kind]} ${number} ${inv.kind === "avoir" ? "remboursé" : "reçu"}, ${formatCents(Math.abs(inv.amountCents + sumOf(credits)))}`, ...actor, eventId: inv.eventId, clientId: inv.clientId });
 }
 
-/** Un paiement saisi par erreur : la facture redevient à régler, avec les avoirs déduits le même jour. */
+/** Un paiement saisi par erreur : la facture redevient à régler, avec les avoirs qui en avaient été déduits. */
 export async function unpayInvoice(ctx: MutationCtx, id: Id<"invoices">, actor: Actor): Promise<void> {
   const inv = await must(ctx, id, "Cette facture");
   if (inv.status !== "payee") throw fail("Cette facture n'est pas marquée payée.");
-  const settled = inv.kind === "avoir" ? [] : (await eventInvoices(ctx, inv.eventId)).filter((i) => i.kind === "avoir" && i.refInvoiceId === id && i.status === "payee" && i.paidOn === inv.paidOn);
-  for (const i of [inv, ...settled]) await ctx.db.patch(i._id, { status: "emise", paidOn: undefined, paidBy: undefined });
+  const host = inv.kind === "avoir" && inv.paidWithId && inv.paidWithId !== id ? await ctx.db.get(inv.paidWithId) : null;
+  if (host?.status === "payee") throw fail(`Cet avoir a été déduit du paiement de la facture ${host.number}. Retirez plutôt ce paiement.`);
+  const settled = inv.kind === "avoir" ? [] : (await eventInvoices(ctx, inv.eventId)).filter((i) => i.kind === "avoir" && i.status === "payee" && (i.paidWithId ? i.paidWithId === id : i.refInvoiceId === id && i.paidOn === inv.paidOn));
+  for (const i of [inv, ...settled]) await ctx.db.patch(i._id, { status: "emise", paidOn: undefined, paidBy: undefined, paidWithId: undefined });
   if (inv.kind === "acompte" || inv.kind === "solde") await tickTask(ctx, inv.eventId, inv.kind, false);
   await log(ctx, { kind: "paiement", text: `Paiement de ${inv.number ?? "la facture"} retiré, saisi par erreur`, ...actor, eventId: inv.eventId, clientId: inv.clientId });
 }
 
+/** Ce qu'un avoir peut encore reprendre sur une facture. */
+const creditable = (inv: Doc<"invoices">, all: readonly Doc<"invoices">[]): number => inv.amountCents + sumOf(all.filter((i) => i.kind === "avoir" && i.refInvoiceId === inv._id && i.status !== "annulee"));
+
+/** Émet un avoir. S'il couvre tout ce qui restait dû sur une facture impayée, les deux s'annulent : il n'y a plus rien à régler. */
+async function issueCredit(ctx: MutationCtx, inv: Doc<"invoices">, cents: number, label: string, actor: Actor): Promise<Id<"invoices">> {
+  const open = await openCredits(ctx, inv);
+  const today = todayParis();
+  const id = await ctx.db.insert("invoices", { eventId: inv.eventId, quoteId: inv.quoteId, clientId: inv.clientId, vatMode: inv.vatMode, vatRateBp: inv.vatRateBp, kind: "avoir", status: "prevue", amountCents: -cents, label, refInvoiceId: inv._id, issueOn: today, dueOn: today });
+  await issueInvoice(ctx, id, actor);
+  // un avoir déjà remboursé reste dû par le client : la facture garde alors sa place
+  if (inv.status === "emise" && cents === inv.amountCents + sumOf(open)) for (const i of [...open.map((h) => h._id), id, inv._id]) await ctx.db.patch(i, { status: "annulee" });
+  return id;
+}
+
 /**
  * Corrige une facture émise par un avoir, total ou partiel. Un avoir total sur une facture impayée l'annule ; sinon il se déduit du
- * paiement à venir, ou se rembourse. `redo` prépare une nouvelle facture du même montant, avec les coordonnées à jour.
+ * paiement à venir, ou se rembourse. `redo` prépare une nouvelle facture du même montant, avec les coordonnées à jour ; si l'ancienne
+ * était payée, la nouvelle reprend son paiement : le client n'a rien à régler ni à recevoir.
  */
 export async function creditInvoice(ctx: MutationCtx, id: Id<"invoices">, a: { cents: number; reason?: string; redo?: boolean }, actor: Actor): Promise<Id<"invoices">> {
   const inv = await must(ctx, id, "Cette facture");
   if (inv.kind === "avoir" || (inv.status !== "emise" && inv.status !== "payee")) throw fail("Un avoir corrige une facture déjà émise.");
-  const had = (await eventInvoices(ctx, inv.eventId)).filter((i) => i.kind === "avoir" && i.refInvoiceId === id && i.status !== "annulee");
-  const left = inv.amountCents + sumOf(had);
+  const left = creditable(inv, await eventInvoices(ctx, inv.eventId));
   if (!Number.isInteger(a.cents) || a.cents <= 0 || a.cents > left) throw fail(left > 0 ? `L'avoir doit être compris entre 0,01 € et ${formatCents(left)}.` : "Cette facture est déjà entièrement corrigée.");
   const today = todayParis();
-  const base = { eventId: inv.eventId, quoteId: inv.quoteId, clientId: inv.clientId, vatMode: inv.vatMode, vatRateBp: inv.vatRateBp, issueOn: today };
-  const creditId = await ctx.db.insert("invoices", { ...base, kind: "avoir", status: "prevue", amountCents: -a.cents, label: `Avoir sur la facture ${inv.number}${a.reason ? ` : ${a.reason}` : ""}`, refInvoiceId: id, dueOn: today });
-  await issueInvoice(ctx, creditId, actor);
-  if (inv.status === "emise" && a.cents === left) for (const i of [...had.map((h) => h._id), creditId, id]) await ctx.db.patch(i, { status: "annulee" });
-  if (a.redo) await ctx.db.insert("invoices", { ...base, kind: inv.kind, status: "prevue", amountCents: a.cents, label: inv.label, dueOn: maxDay(inv.dueOn, today) });
+  const creditId = await issueCredit(ctx, inv, a.cents, `Avoir sur la facture ${inv.number}${a.reason ? ` : ${a.reason}` : ""}`, actor);
+  if (!a.redo) return creditId;
+  const paid = inv.status === "payee";
+  // impayée, elle part le lendemain matin : le temps de corriger la fiche du client
+  const nextId = await ctx.db.insert("invoices", { eventId: inv.eventId, quoteId: inv.quoteId, clientId: inv.clientId, vatMode: inv.vatMode, vatRateBp: inv.vatRateBp, kind: inv.kind, status: "prevue", amountCents: a.cents, label: inv.label, issueOn: addDays(today, paid ? 0 : 1), dueOn: maxDay(inv.dueOn, addDays(today, 1)) });
+  if (paid) {
+    await issueInvoice(ctx, nextId, actor);
+    for (const i of [creditId, nextId]) await ctx.db.patch(i, { status: "payee", paidOn: inv.paidOn, paidBy: inv.paidBy, ...(i === creditId ? { paidWithId: nextId } : {}) });
+  }
   return creditId;
 }
 
@@ -248,21 +288,40 @@ async function createVendorOrder(ctx: MutationCtx, eventId: Id<"events">, needed
   await ctx.db.insert("orders", { number: await nextNumber(ctx, "commande"), vendorId, eventId, status: "a_envoyer", title: orderTitle(lines), lines, totalCents: orderTotal(lines), neededOn, auto: true });
 }
 
-/** Les commandes automatiques suivent les nouvelles prestations. Une commande déjà envoyée repart « à envoyer » : le prestataire doit être prévenu. */
-async function adjustOrders(ctx: MutationCtx, event: Doc<"events">, costs: Costs, date: Day): Promise<void> {
+/**
+ * Les commandes automatiques suivent les nouvelles prestations. Une commande déjà envoyée repart « à envoyer » : le prestataire doit être
+ * prévenu. Si rien ne change pour un prestataire, sa commande garde ce qu'Aïssa y a négocié, corrigé ou annulé.
+ */
+async function adjustOrders(ctx: MutationCtx, event: Doc<"events">, was: Costs, costs: Costs, date: Day): Promise<void> {
   const all = (await ctx.db.query("orders").withIndex("by_event", (q) => q.eq("eventId", event._id)).collect()).filter((o) => o.status !== "annulee");
   // une commande ajoutée à la main (location de matériel) suit seulement la date
   if (date !== event.date) for (const o of all) if (!o.auto && o.neededOn && o.status !== "facture" && o.status !== "payee") await ctx.db.patch(o._id, { neededOn: addDays(o.neededOn, daysBetween(event.date, date)), ...(o.status === "a_envoyer" ? {} : { status: "a_envoyer" as const, changed: true, sentAt: undefined, confirmedAt: undefined }) });
   const orders = all.filter((o) => o.auto);
-  const wanted = new Map(costs.vendors.map((v) => [v.vendorId, v.leaves.map((l): OrderLine => ({ name: l.name, qty: l.qty, unitCents: l.costCents }))]));
+  const linesOf = (c: Costs) => new Map(c.vendors.map((v) => [v.vendorId, v.leaves.map((l): OrderLine => ({ name: l.name, qty: l.qty, unitCents: l.costCents }))]));
+  const [had, wanted] = [linesOf(was), linesOf(costs)];
+  const moved = date !== event.date;
+  const shift = (o: Doc<"orders">): Day => (o.neededOn ? addDays(o.neededOn, daysBetween(event.date, date)) : date);
+  const again = (o: Doc<"orders">) => ({ changed: o.status !== "a_envoyer" || o.changed, status: "a_envoyer" as const, sentAt: undefined, confirmedAt: undefined });
   for (const vendorId of new Set([...wanted.keys(), ...orders.map((o) => o.vendorId as string)])) {
     const mine = orders.filter((o) => o.vendorId === vendorId);
     const open = mine.find((o) => o.status === "a_envoyer" || o.status === "envoyee" || o.status === "confirmee");
     const closed = mine.filter((o) => o !== open && (o.status === "facture" || o.status === "payee"));
-    for (const o of closed) if (o.neededOn !== date) await ctx.db.patch(o._id, { neededOn: date, changed: true });
+    if (moved) for (const o of closed) await ctx.db.patch(o._id, { neededOn: shift(o), changed: true });
+    const before = had.get(vendorId) ?? [];
+    if (same(before, wanted.get(vendorId) ?? [])) {
+      if (open && moved) await ctx.db.patch(open._id, { neededOn: shift(open), ...again(open) });
+      continue;
+    }
     // ce qui est déjà facturé ne se recommande pas : seul le supplément fait l'objet d'une commande
     const extra = orderTotal(wanted.get(vendorId) ?? []) - closed.reduce((a, o) => a + o.totalCents, 0);
-    const lines = !closed.length ? (wanted.get(vendorId) ?? []) : extra > 0 ? [{ name: "Complément de prestation", qty: 1, unitCents: extra }] : [];
+    // un prix négocié sur la commande reste, tant que celui de la prestation n'a pas changé ; une ligne ajoutée à la main aussi
+    const kept = (l: OrderLine): OrderLine => {
+      const mineNow = open?.lines.find((x) => x.name === l.name);
+      return mineNow && before.some((x) => x.name === l.name && x.unitCents === l.unitCents) ? { ...l, unitCents: mineNow.unitCents } : l;
+    };
+    const added = (open?.lines ?? []).filter((l) => !before.some((x) => x.name === l.name) && !(wanted.get(vendorId) ?? []).some((x) => x.name === l.name));
+    const fresh = (wanted.get(vendorId) ?? []).map(kept);
+    const lines = !closed.length ? (fresh.length ? [...fresh, ...added] : []) : extra > 0 ? [{ name: "Complément de prestation", qty: 1, unitCents: extra }] : [];
     if (!open) {
       if (lines.length) await createVendorOrder(ctx, event._id, date, vendorId as Id<"vendors">, lines);
       continue;
@@ -271,7 +330,7 @@ async function adjustOrders(ctx: MutationCtx, event: Doc<"events">, costs: Costs
       await ctx.db.patch(open._id, { status: "annulee", changed: open.status !== "a_envoyer" || open.changed });
       continue;
     }
-    if (!same(open.lines, lines) || open.neededOn !== date) await ctx.db.patch(open._id, { lines, totalCents: orderTotal(lines), title: orderTitle(lines), neededOn: date, changed: open.status !== "a_envoyer" || open.changed, status: "a_envoyer", sentAt: undefined, confirmedAt: undefined });
+    if (!same(open.lines, lines) || moved) await ctx.db.patch(open._id, { lines, totalCents: orderTotal(lines), title: orderTitle(lines), ...(moved ? { neededOn: shift(open) } : {}), ...again(open) });
   }
 }
 
@@ -286,16 +345,18 @@ export async function acceptAmendment(ctx: MutationCtx, id: Id<"amendments">, si
   const event = await must(ctx, a.eventId, "Cet événement");
   if (event.status !== "confirme") throw fail("Cet événement ne peut plus être modifié.");
   if (event.totalCents !== a.before.totalCents || event.date !== a.before.date || event.guests !== a.before.guests || event.discountCents !== a.before.discountCents || !same(event.lines, a.before.lines)) throw fail("Le dossier a changé depuis. Préparez une nouvelle modification.");
-  const hours = a.after.startTime && a.after.endTime ? { startTime: a.after.startTime, endTime: a.after.endTime } : { startTime: event.startTime, endTime: event.endTime };
+  const hours = hoursAfter(event, a);
   const moved = a.after.date !== event.date;
   if (moved && a.after.date < todayParis()) throw fail("La nouvelle date est passée. Préparez une nouvelle modification.");
   if (moved || hours.startTime !== event.startTime || hours.endTime !== event.endTime) await assertFree(ctx, { date: a.after.date, venue: event.venue, ...hours, exceptEventId: event._id });
   const at = Date.now();
   if (sig.at !== undefined && sig.at > at) throw fail("La date de signature est dans le futur.");
-  await ctx.db.patch(id, { status: "accepte", decidedAt: at, signature: { ...sig, at: sig.at ?? at, hash: await sha256Hex(JSON.stringify([a.number, a.before, a.after])) } });
-  const costs = costsOf(a.after.lines, await catalogMap(ctx));
+  await ctx.db.patch(id, { status: "accepte", decidedAt: at, signature: { ...sig, at: sig.at ?? at, hash: await amendmentHash(a) } });
+  const items = await catalogMap(ctx);
+  const lines = refreshCosts(freezeLines(a.after.lines, items, [...event.lines, ...a.after.lines]), items, event.lines);
+  const costs = costsOf(lines, items);
   await ctx.db.patch(event._id, {
-    lines: a.after.lines, discountCents: a.after.discountCents, totalCents: a.after.totalCents, guests: a.after.guests, date: a.after.date, ...hours, planned: plannedOf(costs),
+    lines, discountCents: a.after.discountCents, totalCents: a.after.totalCents, guests: a.after.guests, date: a.after.date, ...hours, planned: plannedOf(costs),
     // le nombre annoncé par le client reste à traiter tant qu'une modification n'en tient pas compte
     ...(a.after.guests !== event.guests || event.choices.guests === a.after.guests ? { choices: { ...event.choices, guests: undefined, guestsConfirmedAt: at } } : {}),
   });
@@ -303,7 +364,7 @@ export async function acceptAmendment(ctx: MutationCtx, id: Id<"amendments">, si
   // une autre proposition partait de l'ancien dossier : elle ne peut plus être acceptée
   for (const o of await ctx.db.query("amendments").withIndex("by_event", (q) => q.eq("eventId", event._id)).collect()) if (o._id !== id && o.status === "envoye") await ctx.db.patch(o._id, { status: "annule", decidedAt: at });
   if (moved) await shiftDates(ctx, event, a.after.date);
-  await adjustOrders(ctx, event, costs, a.after.date);
+  await adjustOrders(ctx, event, costsOf(event.lines, items), costs, a.after.date);
   await adjustInvoices(ctx, event._id, a, actor);
   await log(ctx, { kind: "modification", text: `Modification ${a.number} acceptée par ${sig.name}, ${formatCents(a.diffCents, { sign: true })}`, ...actor, eventId: event._id, quoteId: a.quoteId, clientId: event.clientId });
   const s = await settingsOf(ctx);
@@ -325,35 +386,47 @@ async function shiftDates(ctx: MutationCtx, event: Doc<"events">, date: Day): Pr
   }
 }
 
-/** La différence va sur le solde s'il n'est pas encore émis. Sinon : facture de complément, ou avoir. */
+/**
+ * La différence va sur ce qui n'est pas encore émis. Le reste : facture de complément à la hausse ; à la baisse, un avoir par facture
+ * touchée, d'abord sur celles à régler (il s'en déduit), puis sur celles payées (il se rembourse), jamais plus que leur montant.
+ */
 async function adjustInvoices(ctx: MutationCtx, eventId: Id<"events">, a: Doc<"amendments">, actor: Actor): Promise<void> {
-  let diff = a.diffCents;
-  if (diff === 0) return;
-  const all = await ctx.db.query("invoices").withIndex("by_event", (q) => q.eq("eventId", eventId)).collect();
-  const planned = all.find((i) => i.kind === "solde" && i.status === "prevue");
-  if (planned) {
-    const next = planned.amountCents + diff;
-    if (next > 0) {
-      await ctx.db.patch(planned._id, { amountCents: next });
-      return;
-    }
-    await ctx.db.patch(planned._id, { status: "annulee", amountCents: 0 });
-    await tickTask(ctx, eventId, "solde", true);
-    diff = next;
-    if (diff === 0) return;
-  }
-  const quote = await must(ctx, a.quoteId, "Ce devis");
-  const event = await must(ctx, eventId, "Cet événement");
+  if (a.diffCents === 0) return;
+  const all = [...(await eventInvoices(ctx, eventId))].reverse();
+  const planned = all.filter((i) => i.status === "prevue").sort((x, y) => Number(y.kind === "solde") - Number(x.kind === "solde"));
+  const [quote, event] = await Promise.all([must(ctx, a.quoteId, "Ce devis"), must(ctx, eventId, "Cet événement")]);
   const today = todayParis();
-  // l'avoir porte d'abord sur une facture à régler (il s'en déduit), sinon sur la dernière payée (il se rembourse)
-  const bills = [...all].reverse().filter((i) => i.kind !== "avoir");
-  const ref = bills.find((i) => i.status === "emise") ?? bills.find((i) => i.status === "payee");
-  const id = await ctx.db.insert("invoices", {
-    kind: diff > 0 ? "complement" : "avoir", status: "prevue", eventId, quoteId: a.quoteId, clientId: quote.clientId, amountCents: diff, vatMode: quote.vatMode, vatRateBp: quote.vatRateBp,
-    label: `${diff > 0 ? "Complément" : "Avoir"} suite à la modification ${a.number}, ${event.name}`, refInvoiceId: diff < 0 ? ref?._id : undefined, issueOn: today, dueOn: maxDay(minDay(addDays(today, 7), event.date), today),
-  });
-  await issueInvoice(ctx, id, actor);
-  if (actor.by === "client") await emailInvoice(ctx, id, false);
+  const why = `suite à la modification ${a.number}, ${event.name}`;
+  const issued: Id<"invoices">[] = [];
+  const free = async (kind: "complement" | "avoir", amountCents: number) => {
+    const id = await ctx.db.insert("invoices", { kind, status: "prevue", eventId, quoteId: a.quoteId, clientId: quote.clientId, amountCents, vatMode: quote.vatMode, vatRateBp: quote.vatRateBp, label: `${KIND[kind]} ${why}`, issueOn: today, dueOn: maxDay(minDay(addDays(today, 7), event.date), today) });
+    await issueInvoice(ctx, id, actor);
+    issued.push(id);
+  };
+  if (a.diffCents > 0) {
+    if (planned[0]?.kind === "solde") await ctx.db.patch(planned[0]._id, { amountCents: planned[0].amountCents + a.diffCents });
+    else await free("complement", a.diffCents);
+  } else {
+    let left = -a.diffCents;
+    for (const i of planned) {
+      const cut = Math.min(left, i.amountCents);
+      if (cut <= 0) continue;
+      left -= cut;
+      await ctx.db.patch(i._id, cut === i.amountCents ? { status: "annulee", amountCents: 0 } : { amountCents: i.amountCents - cut });
+      if (cut === i.amountCents && (i.kind === "solde" || i.kind === "acompte")) await tickTask(ctx, eventId, i.kind, true);
+    }
+    for (const status of ["emise", "payee"] as const)
+      for (const i of all.filter((x) => x.kind !== "avoir" && x.status === status)) {
+        const cut = Math.min(left, creditable(i, all));
+        if (cut <= 0) continue;
+        left -= cut;
+        issued.push(await issueCredit(ctx, i, cut, `Avoir ${why}`, actor));
+        if (status === "emise" && (await ctx.db.get(i._id))?.status === "annulee" && (i.kind === "solde" || i.kind === "acompte")) await tickTask(ctx, eventId, i.kind, true);
+      }
+    // plus de baisse que de factures : seulement si des avoirs libres ont déjà tout repris
+    if (left > 0) await free("avoir", -left);
+  }
+  if (actor.by === "client") for (const id of issued) await emailInvoice(ctx, id, false);
 }
 
 // ------------------------------------------------------------------------------------------------ annulation
@@ -381,7 +454,11 @@ export async function cancelEvent(ctx: MutationCtx, eventId: Id<"events">, reaso
   for (const o of await ctx.db.query("orders").withIndex("by_event", (q) => q.eq("eventId", eventId)).collect()) if (o.status === "a_envoyer" || o.status === "envoyee" || o.status === "confirmee") await ctx.db.patch(o._id, { status: "annulee", changed: o.status !== "a_envoyer" || o.changed });
   for (const a of await ctx.db.query("amendments").withIndex("by_event", (q) => q.eq("eventId", eventId)).collect()) if (a.status === "envoye" || a.status === "brouillon") await ctx.db.patch(a._id, { status: "annule", decidedAt: Date.now() });
   const quote = event.quoteId ? await ctx.db.get(event.quoteId) : null;
-  if (quote && quote.status !== "signe") await ctx.db.patch(quote._id, { status: "annule", updatedAt: Date.now() });
+  if (quote && quote.status !== "signe") {
+    await ctx.db.patch(quote._id, { status: "annule", updatedAt: Date.now() });
+    const request = quote.requestId ? await ctx.db.get(quote.requestId) : null;
+    if (request?.status === "devis" && request.quoteId === quote._id) await ctx.db.patch(request._id, { status: "repondu" });
+  }
   await log(ctx, { kind: "annulation", text: `${event.name}, prévu le ${shortDay(event.date)}, annulé`, ...actor, eventId, clientId: event.clientId });
 }
 

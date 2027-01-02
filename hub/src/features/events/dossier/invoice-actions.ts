@@ -4,7 +4,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useSave } from "@/lib/save";
 import { longDay } from "@shared/dates";
-import { INVOICE_KIND } from "@shared/labels";
+import { INVOICE_KIND, greeting } from "@shared/labels";
 import { formatCents } from "@shared/money";
 import { useDossier, type Dossier } from "./shared";
 
@@ -21,7 +21,7 @@ export function useInvoiceActions() {
   const remind = async (id: string) => {
     const i = d.invoices.find((x) => x._id === id);
     if (!i) return;
-    if (!d.client?.email) return open({ kind: "message", text: `Bonjour ${d.client?.contactName ?? d.client?.name ?? ""},\n\nSauf erreur de ma part, je n'ai pas encore reçu votre ${INVOICE_KIND[i.kind].toLowerCase()} de ${formatCents(owed(d, id))}, attendu le ${longDay(i.dueOn)}.${d.quote ? `\n\nVotre facture : ${d.quote.portal}` : ""}\n\nMerci d'avance,\nAïssa` });
+    if (!d.client?.email) return open({ kind: "message", text: `${greeting(d.client)},\n\nSauf erreur de ma part, je n'ai pas encore reçu votre ${INVOICE_KIND[i.kind].toLowerCase()} de ${formatCents(owed(d, id))}, attendu le ${longDay(i.dueOn)}.${d.quote ? `\n\nVotre facture : ${d.quote.portal}` : ""}\n\nMerci d'avance,\nAïssa` });
     await save.run({ id: id as Id<"invoices"> }, d.mailReady ? `Relance envoyée à ${d.client.name}.` : "Relance préparée. Copiez-la dans l'onglet Suivi pour l'envoyer.");
   };
   return { remind, pending: save.pending };

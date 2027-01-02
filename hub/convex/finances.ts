@@ -1,4 +1,4 @@
-/** Finances : chiffres d'une période, marge par événement, dépenses et export. Les calculs sont dans `shared/finances.ts`. */
+/** Finances : chiffres d'une période, marge par événement, dépenses et export. Les calculs sont dans `shared/finances.ts`. Réservé à l'administration. */
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
@@ -6,7 +6,7 @@ import { dayInParis, isDay, type Day } from "../shared/dates";
 import { csvDay, financesOf, inPeriod, isPeriod, orderCents, signedHt, type Books, type Cell } from "../shared/finances";
 import { EXPENSE_CATEGORIES, INVOICE_KIND, INVOICE_STATUS, PAY_METHODS } from "../shared/labels";
 import { fileView } from "./files";
-import { fail, mutation, query } from "./lib/functions";
+import { fail, mutation, query, requireAdmin } from "./lib/functions";
 import { catalogMap, clean, money, must, todayParis } from "./model/core";
 import { bilanOf } from "./model/dossier";
 import { settingsOf } from "./model/settings";
@@ -75,6 +75,7 @@ const checkPeriod = (p: string): string => {
 export const overview = query({
   args: { period: v.string() },
   handler: async (ctx, a) => {
+    requireAdmin(ctx.user);
     const period = checkPeriod(a.period);
     const b = await loadBooks(ctx);
     const settings = await settingsOf(ctx);
@@ -94,6 +95,7 @@ export const overview = query({
 export const expense = query({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
+    requireAdmin(ctx.user);
     const key = ctx.db.normalizeId("expenses", id);
     const e = key ? await ctx.db.get(key) : null;
     if (!e) return null;
@@ -105,6 +107,7 @@ export const expense = query({
 export const saveExpense = mutation({
   args: { id: v.optional(v.id("expenses")), label: v.string(), category: v.string(), cents: v.number(), on: v.string(), fileId: v.optional(v.id("files")) },
   handler: async (ctx, a): Promise<Id<"expenses">> => {
+    requireAdmin(ctx.user);
     const label = clean(a.label, 120);
     if (!label) throw fail("Indiquez ce que vous avez payé.");
     if (!(EXPENSE_CATEGORIES as readonly string[]).includes(a.category)) throw fail("Choisissez une catégorie.");
@@ -123,6 +126,7 @@ export const saveExpense = mutation({
 export const removeExpense = mutation({
   args: { id: v.id("expenses") },
   handler: async (ctx, { id }) => {
+    requireAdmin(ctx.user);
     await must(ctx, id, "Cette dépense");
     await ctx.db.delete(id);
     return null;
@@ -136,6 +140,7 @@ const HEAD = ["Journal", "Date", "Numéro", "Nom", "Libellé", "Événement", "M
 export const exportRows = query({
   args: { period: v.string() },
   handler: async (ctx, a): Promise<Cell[][]> => {
+    requireAdmin(ctx.user);
     const period = checkPeriod(a.period);
     const b = await loadBooks(ctx);
     const events = new Map(b.events.map((e) => [e._id as string, e.name]));

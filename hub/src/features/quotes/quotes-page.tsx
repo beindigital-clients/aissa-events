@@ -39,7 +39,7 @@ export function QuotesPage() {
             { label: "Devis à signer", value: formatCents(totals.toSign.cents), note: totals.toSign.n ? `${plural(totals.toSign.n, "devis", "devis")} en attente` : "Aucun en attente", href: "/devis?etat=envoye" },
             { label: "À encaisser", value: formatCents(totals.toCollect.cents), note: totals.toCollect.n ? plural(totals.toCollect.n, "facture") : "Rien à recevoir", href: "/devis?vue=factures&etat=a_encaisser" },
             { label: "En retard", value: formatCents(totals.late.cents), note: totals.late.n ? plural(totals.late.n, "facture") : "Aucun retard", tone: totals.late.n ? "danger" : "default", href: "/devis?vue=factures&etat=retard" },
-            { label: `Encaissé en ${totals.collected.year}`, value: formatCents(totals.collected.cents), tone: totals.collected.cents > 0 ? "success" : "default", href: "/devis?vue=factures&etat=payee" },
+            ...(totals.collected ? [{ label: `Encaissé en ${totals.collected.year}`, value: formatCents(totals.collected.cents), tone: totals.collected.cents > 0 ? "success" as const : "default" as const, href: "/devis?vue=factures&etat=payee" }] : []),
           ]}
         />
       ) : <Section flush><Rows n={2} /></Section>}
@@ -93,7 +93,7 @@ const QUOTES: Filter<QuoteRow>[] = [
   { value: "signe", label: "Signés", test: is("signe", "evenement_annule") },
   { value: "clos", label: "Sans suite", test: is("refuse", "annule", "remplace") },
 ];
-const QCOLS = "@4xl:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_8.5rem_7.5rem_8rem]";
+const QCOLS = "@min-[54rem]:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_8.5rem_7.5rem_8rem]";
 
 /** Ce qu'il faut savoir d'un devis en une ligne. */
 function follow(r: QuoteRow, today: string): string {
@@ -112,22 +112,22 @@ function Quotes() {
   const list = useList(rows, QUOTES, (r) => [r.number, r.client, r.eventName, r.eventType]);
   const remind = useSave(api.quotes.remind);
   if (!rows) return <Section flush><Rows n={7} /></Section>;
-  if (!rows.length) return <Section><EmptyState icon={FileTextIcon} title="Aucun devis pour le moment" text="Le client le lit et le signe en ligne, avec le contrat." action={<Button asChild><Link href="/devis/nouveau">Préparer un devis</Link></Button>} /></Section>;
+  if (!rows.length) return <Section><EmptyState icon={FileTextIcon} title="Aucun devis pour le moment" text="Le client le lit et le signe en ligne, avec le contrat." action={<Button asChild variant="outline"><Link href="/devis/nouveau">Préparer un devis</Link></Button>} /></Section>;
   return (
     <>
       <Tools rows={rows} filters={QUOTES} value={list.filter.value} term={list.term} onTerm={list.setTerm} placeholder="Chercher un devis" />
       {list.shown.length ? (
         <Section flush className="@container">
-          <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground @4xl:grid", QCOLS)}><span>Événement</span><span>Date</span><span>Suivi</span><span>État</span><span className="text-right">Total TTC</span><span /></div>
+          <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground @min-[54rem]:grid", QCOLS)}><span>Événement</span><span>Date</span><span>Suivi</span><span>État</span><span className="text-right">Montant TTC</span><span /></div>
           <ul className="divide-y">
             {list.shown.map((r) => (
               <li key={r._id} className={cn("relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors hover:bg-muted/50", QCOLS)}>
                 <div className="min-w-0"><button type="button" onClick={() => open(at, r._id)} className={cn(rowLink, "wrap-anywhere")}>{r.eventName || "Événement sans nom"}</button><p className="truncate text-muted-foreground">{r.number}, {r.client}</p></div>
-                <span className="col-start-1 row-start-2 @4xl:col-start-auto @4xl:row-start-auto">{isDay(r.eventDate) ? capital(shortDay(r.eventDate, today)) : <span className="text-muted-foreground">À préciser</span>}</span>
-                <span className="col-span-2 row-start-3 flex items-center gap-1.5 text-muted-foreground @4xl:col-span-1 @4xl:row-start-auto">{r.state === "envoye" && r.views ? <EyeIcon aria-hidden className="size-4 shrink-0 text-tone-green" /> : null}<span className="min-w-0">{follow(r, today)}</span></span>
-                <span className="col-start-2 row-start-2 justify-self-end @4xl:col-start-auto @4xl:row-start-auto @4xl:justify-self-start"><StatusBadge {...STATE[r.state]} /></span>
-                <Money cents={r.totalCents} className="col-start-2 row-start-1 self-start text-right font-medium @4xl:col-start-auto @4xl:row-start-auto @4xl:self-center" />
-                <span className={cn("relative z-1 justify-self-end", r.state === "envoye" && r.mail !== "sans_adresse" ? "col-span-2 @4xl:col-span-1" : "hidden @4xl:block")}>
+                <span className="col-start-1 row-start-2 @min-[54rem]:col-start-auto @min-[54rem]:row-start-auto">{isDay(r.eventDate) ? capital(shortDay(r.eventDate, today)) : <span className="text-muted-foreground">À préciser</span>}</span>
+                <span className="col-span-2 row-start-3 flex items-center gap-1.5 text-muted-foreground @min-[54rem]:col-span-1 @min-[54rem]:row-start-auto">{r.state === "envoye" && r.views ? <EyeIcon aria-hidden className="size-4 shrink-0 text-tone-green" /> : null}<span className="min-w-0">{follow(r, today)}</span></span>
+                <span className="col-start-2 row-start-2 justify-self-end @min-[54rem]:col-start-auto @min-[54rem]:row-start-auto @min-[54rem]:justify-self-start"><StatusBadge {...STATE[r.state]} /></span>
+                <Money cents={r.totalCents} className="col-start-2 row-start-1 self-start text-right font-medium @min-[54rem]:col-start-auto @min-[54rem]:row-start-auto @min-[54rem]:self-center" />
+                <span className={cn("relative z-1 justify-self-end", r.state === "envoye" && r.mail !== "sans_adresse" ? "col-span-2 @min-[54rem]:col-span-1" : "hidden @min-[54rem]:block")}>
                   {r.state === "envoye" && r.mail !== "sans_adresse" ? <ActionButton size="sm" variant="outline" icon={BellIcon} disabled={remind.pending} aria-label={`Relancer ${r.client}, ${r.number}`} onClick={() => void remind.run({ id: r._id }, r.mail === "email" ? `Relance envoyée à ${r.client}.` : "Relance prête à copier.").then((way) => way && way !== "email" && open(at, r._id))}>Relancer</ActionButton> : null}
                 </span>
               </li>
@@ -141,7 +141,7 @@ function Quotes() {
 
 // ------------------------------------------------------------------------------------------------ factures
 
-const ICOLS = "@4xl:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.3fr)_7.5rem_8rem_8rem]";
+const ICOLS = "@min-[54rem]:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.3fr)_7.5rem_8rem_8rem]";
 
 function Invoices() {
   const at = useAddress();
@@ -174,16 +174,16 @@ function Invoices() {
       <Tools rows={rows} filters={filters} value={list.filter.value} term={list.term} onTerm={list.setTerm} placeholder="Chercher une facture" />
       {list.shown.length ? (
         <Section flush className="@container">
-          <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground @4xl:grid", ICOLS)}><span>Événement</span><span>Facture</span><span>Suivi</span><span>État</span><span className="text-right">Montant TTC</span><span /></div>
+          <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground @min-[54rem]:grid", ICOLS)}><span>Événement</span><span>Facture</span><span>Suivi</span><span>État</span><span className="text-right">Montant TTC</span><span /></div>
           <ul className="divide-y">
             {list.shown.map((r) => (
               <li key={r._id} className={cn("relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors hover:bg-muted/50", ICOLS)}>
                 <div className="min-w-0"><button type="button" onClick={() => open(at, r._id)} className={cn(rowLink, "wrap-anywhere")}><span className="sr-only">{INVOICE_KIND[r.kind]}, </span>{r.eventName || r.client}</button><p className="truncate text-muted-foreground">{r.client}</p></div>
-                <span className="col-start-1 row-start-2 @4xl:col-start-auto @4xl:row-start-auto"><span className="block">{INVOICE_KIND[r.kind]}</span>{r.number ? <span className="block text-xs text-muted-foreground">{r.number}</span> : null}</span>
-                <span className="col-span-2 row-start-3 text-muted-foreground @4xl:col-span-1 @4xl:row-start-auto">{info(r)}</span>
-                <span className="col-start-2 row-start-2 justify-self-end @4xl:col-start-auto @4xl:row-start-auto @4xl:justify-self-start"><StatusBadge {...invoiceLabel(r, today)} /></span>
-                <Money cents={r.amountCents} className="col-start-2 row-start-1 self-start text-right font-medium @4xl:col-start-auto @4xl:row-start-auto @4xl:self-center" />
-                <span className={cn("relative z-1 justify-self-end", canRemind(r) ? "col-span-2 @4xl:col-span-1" : "hidden @4xl:block")}>
+                <span className="col-start-1 row-start-2 @min-[54rem]:col-start-auto @min-[54rem]:row-start-auto"><span className="block">{INVOICE_KIND[r.kind]}</span>{r.number ? <span className="block text-xs text-muted-foreground">{r.number}</span> : null}</span>
+                <span className="col-span-2 row-start-3 text-muted-foreground @min-[54rem]:col-span-1 @min-[54rem]:row-start-auto">{info(r)}</span>
+                <span className="col-start-2 row-start-2 justify-self-end @min-[54rem]:col-start-auto @min-[54rem]:row-start-auto @min-[54rem]:justify-self-start"><StatusBadge {...invoiceLabel(r, today)} /></span>
+                <Money cents={r.amountCents} className="col-start-2 row-start-1 self-start text-right font-medium @min-[54rem]:col-start-auto @min-[54rem]:row-start-auto @min-[54rem]:self-center" />
+                <span className={cn("relative z-1 justify-self-end", canRemind(r) ? "col-span-2 @min-[54rem]:col-span-1" : "hidden @min-[54rem]:block")}>
                   {canRemind(r) ? <ActionButton size="sm" variant="outline" icon={BellIcon} disabled={remind.pending} aria-label={`Relancer ${r.client}, ${r.number}`} onClick={() => void remind.run({ id: r._id }, r.mail === "email" ? `Relance envoyée à ${r.client}.` : "Relance prête à copier.").then((way) => way && way !== "email" && open(at, r._id))}>Relancer</ActionButton> : null}
                 </span>
               </li>

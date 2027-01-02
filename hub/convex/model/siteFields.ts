@@ -274,7 +274,7 @@ const legal = (slug: string, doc: string, name: string, url: string): SitePage =
 
 export const PAGES: SitePage[] = [
   {
-    slug: "accueil", name: "Accueil", doc: "homePage", url: "/", group: "Pages", summary: "Titre, photo, services, avis, contact",
+    slug: "accueil", name: "Page d'accueil", doc: "homePage", url: "/", group: "Pages", summary: "Titre, photo, services, avis, contact",
     sections: [
       section("hero", "Haut de la page", "heroHomeSection", [
         eyebrow,

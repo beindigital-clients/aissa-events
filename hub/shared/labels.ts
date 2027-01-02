@@ -68,7 +68,7 @@ export const ORDER_STATUS = {
   a_envoyer: { label: "À envoyer", tone: "warning", next: "Envoyer" },
   envoyee: { label: "Envoyée", tone: "info", next: "Confirmer" },
   confirmee: { label: "Confirmée", tone: "success", next: "Saisir la facture" },
-  facture: { label: "Facture reçue", tone: "danger", next: "Marquer payée" },
+  facture: { label: "Facture reçue", tone: "warning", next: "Marquer payée" },
   payee: { label: "Payée", tone: "neutral", next: "" },
   annulee: { label: "Annulée", tone: "neutral", next: "" },
 } as const satisfies Record<string, Label & { next: string }>;
@@ -104,3 +104,6 @@ export const ROOMS = [
   { key: "sanitaires", name: "Sanitaires", hint: "Propreté et équipements" },
   { key: "mobilier", name: "Mobilier et sono", hint: "Chaises, tables, enceinte" },
 ] as const;
+
+/** « Bonjour Nadia » : le contact ou le client, sans l'initiale de « Nadia B. ». */
+export const greeting = (c: { name: string; contactName?: string } | null | undefined): string => `Bonjour ${c?.contactName ?? c?.name ?? ""}`.replace(/ \p{Lu}\.$/u, "").trim();

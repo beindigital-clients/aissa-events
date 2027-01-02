@@ -267,7 +267,7 @@ function SignDialog({ phase, sheet, onClose }: { phase: Phase; sheet: Sheet; onC
           <SignaturePad ref={pad} drawn={drawn} onDrawn={setDrawn} />
         </form>
         <DialogFooter>
-          <Button variant="outline" className="h-11" onClick={onClose}>Retour</Button>
+          <Button variant="outline" className="h-11" onClick={onClose}>Revenir</Button>
           <ActionButton type="submit" form={ids} className="h-11" pending={sign.pending || file.pending}>Signer</ActionButton>
         </DialogFooter>
       </DialogContent>
@@ -367,12 +367,12 @@ function Insurance() {
 }
 
 function Caution() {
-  const { d, closed, open } = useDossier();
+  const { d, closed, admin, open } = useDossier();
   const undo = useSave(api.dossier.reopenCaution);
   const [asking, setAsking] = useState(false);
   const c = d.event.caution;
   const date = (x?: string) => (x ? capital(longDay(x)) : "");
-  const canFix = !closed && !d.event.review && c.status !== "attendue";
+  const canFix = !d.event.review && c.status !== "attendue";
   return (
     <Section title="Caution" action={<StatusBadge {...DEPOSIT_STATUS[c.status]} />}>
       <p className="text-2xl font-semibold tracking-tight"><Money cents={c.cents} /></p>
@@ -388,10 +388,10 @@ function Caution() {
       {d.event.status === "option" ? <p className="text-muted-foreground">Elle se reçoit une fois le devis signé.</p> : null}
       {c.status === "recue" && d.suggestedKeepCents > 0 ? <p className="mt-3 rounded-lg bg-tone-amber-soft px-4 py-3 text-tone-amber">Retenue proposée d&apos;après l&apos;état des lieux : {formatCents(d.suggestedKeepCents)}.</p> : null}
       <div className="mt-4 flex flex-wrap gap-2 empty:hidden">
-        {closed || d.event.status === "option" ? null : c.status === "attendue" ? <Button onClick={() => open({ kind: "caution_recevoir" })}>Enregistrer la réception</Button> : c.status === "recue" && !d.event.review ? <Button variant={d.event.status === "termine" ? "default" : "outline"} onClick={() => open({ kind: "caution_rendre" })}>Rendre la caution</Button> : null}
+        {d.event.status === "option" || (closed && c.status !== "recue") ? null : c.status === "attendue" ? <Button onClick={() => open({ kind: "caution_recevoir" })}>Enregistrer la réception</Button> : c.status === "recue" && !d.event.review ? <Button variant={closed || d.event.status === "termine" ? "default" : "outline"} onClick={() => open({ kind: "caution_rendre" })}>Rendre la caution</Button> : null}
         {canFix ? <Button variant="ghost" onClick={() => setAsking(true)}>Corriger</Button> : null}
       </div>
-      {d.event.review && !closed ? <p className="mt-3 text-muted-foreground">Le bilan est conclu. <Link className="font-medium text-primary underline-offset-4 hover:underline" href="?onglet=finances">Voir les finances</Link></p> : null}
+      {d.event.review && !closed ? <p className="mt-3 text-muted-foreground">Le bilan est conclu.{admin ? <> <Link className="font-medium text-primary underline-offset-4 hover:underline" href="?onglet=finances">Voir les finances</Link></> : null}</p> : null}
       <Confirm open={asking} onOpenChange={setAsking} title="Corriger la caution ?" text={c.status === "rendue" ? "Elle repasse à « Reçue ». La retenue et la date de retour sont effacées." : "Elle repasse à « À recevoir ». La date et le moyen sont effacés."} confirm="Corriger" onConfirm={() => void undo.run({ id: d.event._id }, "Caution corrigée.")} />
     </Section>
   );

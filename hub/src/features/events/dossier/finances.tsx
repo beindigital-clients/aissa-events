@@ -25,27 +25,30 @@ import { Nothing, useDossier, type Dossier } from "./shared";
 /** Ce que le client doit encore : factures émises, avoirs déduits, et factures à venir. */
 const toReceive = (d: Dossier): number => d.invoices.reduce((a, i) => a + (i.status === "prevue" ? i.amountCents : i.status === "emise" && i.kind !== "avoir" ? owed(d, i._id) : 0), 0);
 
+/** Sans la marge, les coûts ni les dépenses pour l'équipe : il reste les factures du client. */
 export function FinancesTab() {
   const { d } = useDossier();
   const b = d.bilan;
   const live = d.invoices.filter((i) => i.status !== "annulee");
   const paid = live.filter((i) => i.status === "payee").reduce((a, i) => a + i.amountCents, 0);
+  const received = { label: "Reçu du client", value: <Money cents={paid} />, note: toReceive(d) > 0 ? `${formatCents(toReceive(d))} à recevoir` : live.length ? "Tout est payé" : "Aucune facture" };
+  if (!b) return <div className="flex flex-col gap-5"><Stats items={[{ label: "Montant du devis", value: <Money cents={d.event.totalCents} />, note: "TTC" }, received]} /><Invoices /></div>;
   const over = b.realMarginCents - b.plannedMarginCents;
   return (
     <div className="flex flex-col gap-5">
       <Stats
         items={[
           { label: "Vente, hors taxes", value: <Money cents={b.salesHtCents} />, note: `${formatCents(d.event.totalCents)} TTC` },
-          { label: "Reçu du client", value: <Money cents={paid} />, note: toReceive(d) > 0 ? `${formatCents(toReceive(d))} à recevoir` : live.length ? "Tout est payé" : "Aucune facture" },
+          received,
           { label: "Marge prévue", value: <Money cents={b.plannedMarginCents} />, note: `${rate(b.plannedMarginCents, b.salesHtCents)} % de la vente` },
           { label: b.waiting ? "Marge estimée" : "Marge réelle", value: <Money cents={b.realMarginCents} />, note: b.waiting ? `${b.waiting} facture${b.waiting > 1 ? "s" : ""} de prestataire attendue${b.waiting > 1 ? "s" : ""}` : over ? `${formatCents(over, { sign: true })} par rapport au prévu` : "Comme prévu" },
         ]}
       />
       <Advice />
       <Invoices />
-      <Costs />
+      <Costs b={b} />
       <Expenses />
-      <Review />
+      <Review waiting={b.waiting} />
     </div>
   );
 }
@@ -78,7 +81,7 @@ function Invoices() {
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={`/devis?vue=factures&fiche=${i._id}`} className="rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">{i.label}</Link><StatusBadge {...invoiceLabel(i, d.today)} /></p>
-                    <p className="text-muted-foreground">{[i.number, i.status === "payee" && i.paidOn ? `${i.kind === "avoir" ? "remboursé" : "payée"} le ${shortDay(i.paidOn, d.today)}${i.paidBy ? `, ${PAY_METHODS[i.paidBy].toLowerCase()}` : ""}` : i.status === "prevue" ? `part le ${shortDay(i.issueOn, d.today)}` : i.status === "emise" && i.kind !== "avoir" ? `à payer le ${shortDay(i.dueOn, d.today)}` : null].filter(Boolean).join(", ") || null}</p>
+                    <p className="text-muted-foreground first-letter:uppercase">{[i.number, i.status === "payee" && i.paidOn ? `${i.kind === "avoir" ? "remboursé" : "payée"} le ${shortDay(i.paidOn, d.today)}${i.paidBy ? `, ${PAY_METHODS[i.paidBy].toLowerCase()}` : ""}` : i.status === "prevue" ? `part le ${shortDay(i.issueOn, d.today)}` : i.status === "emise" && i.kind !== "avoir" ? `à régler avant le ${shortDay(i.dueOn, d.today)}` : null].filter(Boolean).join(", ") || null}</p>
                   </div>
                   <Money cents={i.amountCents} className="font-medium @min-[40rem]:hidden" />
                 </div>
@@ -97,9 +100,7 @@ function Invoices() {
 }
 
 const Gap = ({ cents, wait }: { cents: number; wait?: boolean }) => wait ? <span className="text-right text-muted-foreground">En attente</span> : cents ? <Money cents={cents} sign className={cn("text-right", cents > 0 ? "text-tone-copper" : "text-tone-green")} /> : <span className="text-right text-muted-foreground">Comme prévu</span>;
-function Costs() {
-  const { d } = useDossier();
-  const b = d.bilan;
+function Costs({ b }: { b: NonNullable<Dossier["bilan"]> }) {
   const gap = (r: { plannedCents: number; realCents: number }) => r.realCents - r.plannedCents;
   const grid = "grid grid-cols-3 gap-x-4 gap-y-1 px-5 @min-[40rem]:grid-cols-[minmax(0,1fr)_7rem_7rem_8rem] @min-[40rem]:items-baseline";
   const head = "block text-xs text-muted-foreground @min-[40rem]:sr-only";
@@ -197,7 +198,7 @@ function ExpensePanel({ expense: x, onClose }: { expense: Expense | null; onClos
 }
 
 /** Le bilan se conclut après l'événement. Il fige les coûts, et se rouvre si besoin. */
-function Review() {
+function Review({ waiting }: { waiting: number }) {
   const ids = useId();
   const { d, closed, open } = useDossier();
   const close = useSave(api.dossier.closeReview);
@@ -208,7 +209,7 @@ function Review() {
   const held = d.event.caution.status === "recue";
   const unpaid = d.invoices.filter((i) => i.status === "emise" && i.kind !== "avoir" && owed(d, i._id) > 0);
   const warnings = [
-    ...(d.bilan.waiting ? [`${d.bilan.waiting > 1 ? `${d.bilan.waiting} factures de prestataires manquent` : "Une facture de prestataire manque"} : le montant prévu sera retenu.`] : []),
+    ...(waiting ? [`${waiting > 1 ? `${waiting} factures de prestataires manquent` : "Une facture de prestataire manque"} : le montant prévu sera retenu.`] : []),
     ...(unpaid.length ? [`Le client doit encore ${formatCents(unpaid.reduce((a, i) => a + owed(d, i._id), 0))}.`] : []),
   ];
   return (

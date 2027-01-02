@@ -1,7 +1,7 @@
 /** L'accueil : ce qui demande une action aujourd'hui, les prochains événements, les chiffres du mois et les week-ends libres. */
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { addDays, daysBetween, longDay, monthOf, relativeDay, weekday, type Day } from "../shared/dates";
+import { addDays, clockInParis, dayInParis, daysBetween, longDay, monthOf, relativeDay, weekday, type Day } from "../shared/dates";
 import { financesOf } from "../shared/finances";
 import { INVOICE_KIND, REQUEST_SOURCE, VENDOR_DOC } from "../shared/labels";
 import { formatCents } from "../shared/money";
@@ -10,7 +10,7 @@ import { loadBooks, marginRows } from "./finances";
 import { mutation, query } from "./lib/functions";
 import { catalogMap, log, must, todayParis } from "./model/core";
 import { siteReady } from "./model/connections";
-import { loadDossier, nextActions, shortages, type Dossier, type NextAction } from "./model/dossier";
+import { actionsFor, loadDossier, shortages, type Dossier, type NextAction } from "./model/dossier";
 import { mailReady } from "./model/mail";
 import { settingsOf } from "./model/settings";
 import { pendingMails } from "./outboxView";
@@ -44,9 +44,9 @@ export const actionHref = (eventId: string, a: NextAction): string => {
 const of = (name: string): string => (/^[aeiouyhàâéèêëîïôöùûü]/i.test(name) ? `d'${name}` : `de ${name}`);
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
-function eventTodos(d: Dossier, today: Day): Todo[] {
+function eventTodos(d: Dossier, user: Doc<"users">, today: Day): Todo[] {
   const e = d.event;
-  const actions = nextActions(d, today);
+  const actions = actionsFor(user, d, today);
   if (!actions.length) return [];
   const late = actions.filter((a) => a.rank === 0);
   const rest = actions.filter((a) => a.rank !== 0);
@@ -76,29 +76,32 @@ export const today = query({
     const [books, settings, requests, stock, docs, vendors, items, mails, activity, quotes, tasks] = await Promise.all([
       loadBooks(ctx), settingsOf(ctx), ctx.db.query("requests").withIndex("by_last").order("desc").collect(), ctx.db.query("stockItems").collect(),
       ctx.db.query("vendorDocs").withIndex("by_expiry", (q) => q.gt("expiresOn", "").lte("expiresOn", addDays(now, 30))).collect(), ctx.db.query("vendors").collect(), catalogMap(ctx), pendingMails(ctx, admin),
-      ctx.db.query("activity").withIndex("by_at").order("desc").take(6), ctx.db.query("quotes").withIndex("by_status", (q) => q.eq("status", "envoye")).collect(), ctx.db.query("tasks").withIndex("by_due", (q) => q.eq("doneAt", undefined).gt("dueOn", now)).take(300),
+      ctx.db.query("activity").withIndex("by_at").order("desc").take(admin ? 6 : 40), ctx.db.query("quotes").withIndex("by_status", (q) => q.eq("status", "envoye")).collect(), ctx.db.query("tasks").withIndex("by_due", (q) => q.eq("doneAt", undefined).gt("dueOn", now)).take(300),
     ]);
     const calendar = await ctx.db.query("events").withIndex("by_date", (q) => q.gte("date", now)).collect();
     const upcoming = calendar.filter((e) => e.kind === "evenement" && e.status === "confirme");
-    const open = books.events.filter((e) => e.status === "confirme" || (e.status === "option" && e.date >= now) || (e.status === "termine" && (!e.review || e.caution.status === "recue" || books.invoices.some((i) => i.eventId === e._id && i.status === "emise"))));
+    const open = books.events.filter((e) => e.status === "confirme" || (e.status === "annule" && (e.caution.status === "recue" || books.invoices.some((i) => i.eventId === e._id && i.status === "emise"))) || (e.status === "option" && e.date >= now) || (e.status === "termine" && (!e.review || e.caution.status === "recue" || books.invoices.some((i) => i.eventId === e._id && i.status === "emise"))));
     const dossiers = await Promise.all(open.map((e) => loadDossier(ctx, e)));
     const vendorName = new Map(vendors.map((x) => [x._id as string, x.name]));
 
     // ------------------------------------------------ à faire
-    const todos: Todo[] = dossiers.flatMap((d) => eventTodos(d, now));
+    const todos: Todo[] = dossiers.flatMap((d) => eventTodos(d, ctx.user, now));
     const fresh = requests.filter((r) => r.status === "nouveau" && !r.archivedAt);
     for (const r of fresh)
-      todos.push({ id: r._id, icon: "demande", tone: "warning", title: `Répondre à ${r.name}`, detail: `${r.eventType}${r.eventDate ? `, ${longDay(r.eventDate, false)}` : ""}. ${REQUEST_SOURCE[r.source]}`, href: `/demandes?fiche=${r._id}`, button: "Répondre", rank: 0.5, on: new Date(r.lastMessageAt).toISOString().slice(0, 10) });
-    for (const e of calendar) {
-      if (e.date !== now || e.status === "annule" || e.kind === "blocage" || e.status === "option") continue;
-      todos.push({ id: `${e._id}:jour`, icon: "jour", tone: "info", title: e.kind === "visite" ? e.name : `C'est le jour J : ${e.name}`, detail: `Aujourd'hui${e.startTime ? ` à ${Number(e.startTime.slice(0, 2))} h ${e.startTime.slice(3)}` : ""}`, href: `/evenements/${e._id}${e.kind === "visite" ? "" : "?onglet=jour"}`, button: "Ouvrir", rank: -1, on: now });
+      todos.push({ id: r._id, icon: "demande", tone: "warning", title: `Répondre à ${r.name}`, detail: `${r.eventType}${r.eventDate ? `, ${longDay(r.eventDate, false)}` : ""}. ${REQUEST_SOURCE[r.source]}`, href: `/demandes?fiche=${r._id}`, button: "Répondre", rank: 0.5, on: dayInParis(r.lastMessageAt) });
+    // passé minuit, la soirée de la veille est encore en cours
+    const clock = clockInParis(Date.now());
+    const night = (await ctx.db.query("events").withIndex("by_date", (q) => q.eq("date", addDays(now, -1))).collect()).filter((e) => e.kind === "evenement" && e.startTime && e.endTime && e.endTime <= e.startTime && clock < e.endTime);
+    for (const e of [...night, ...calendar]) {
+      if ((e.date !== now && !night.includes(e)) || e.status === "annule" || e.kind === "blocage" || e.status === "option") continue;
+      todos.push({ id: `${e._id}:jour`, icon: "jour", tone: "info", title: e.kind === "visite" ? e.name : `C'est le jour J : ${e.name}`, detail: e.date !== now ? `Jusqu'à ${Number(e.endTime!.slice(0, 2))} h ${e.endTime!.slice(3)}` : `Aujourd'hui${e.startTime ? ` à ${Number(e.startTime.slice(0, 2))} h ${e.startTime.slice(3)}` : ""}`, href: `/evenements/${e._id}${e.kind === "visite" ? "" : "?onglet=jour"}`, button: "Ouvrir", rank: -1, on: now });
     }
     for (const o of books.orders) {
       const due = o.invoice?.dueOn;
       if (o.status === "facture" && due && due <= addDays(now, 7)) todos.push({ id: `${o._id}:payer`, icon: "argent", tone: due < now ? "danger" : "warning", title: `Payer ${vendorName.get(o.vendorId) ?? "un prestataire"}`, detail: `${formatCents(o.invoice!.cents)} hors taxes, à régler ${due < now ? "depuis" : "avant"} le ${longDay(due, false)}`, href: `/achats?fiche=${o._id}`, button: "Voir", rank: due < now ? 0 : 2, on: due });
       if (o.status === "a_envoyer" && !o.eventId) todos.push({ id: `${o._id}:envoyer`, icon: "commande", tone: "info", title: "Une commande à envoyer", detail: `${vendorName.get(o.vendorId) ?? "Prestataire"}, ${o.title}`, href: `/achats?fiche=${o._id}`, button: "Voir", rank: 3, on: o.neededOn ?? now });
     }
-    for (const s of shortages(upcoming, stock.filter((x) => !x.archivedAt), books.orders.filter((o) => o.rental), items)) {
+    for (const s of shortages(upcoming, stock, books.orders.filter((o) => o.rental), items)) {
       const left = daysBetween(now, s.date);
       todos.push({ id: `${s.stockItemId}:${s.date}`, icon: "materiel", tone: "warning", title: `Il manque ${s.missing} × ${s.name}`, detail: `${longDay(s.date, false)} : ${s.needed} demandés, ${Math.max(0, s.available)} disponibles`, href: `/materiel?fiche=${s.stockItemId}`, button: "Voir", rank: left <= 21 ? 2 : 4, on: s.date });
     }
@@ -122,12 +125,16 @@ export const today = query({
     const next = calendar.filter((e) => e.kind !== "blocage" && (e.status === "confirme" || e.status === "option")).slice(0, 5).map((e) => ({ _id: e._id, kind: e.kind, name: e.name, type: e.type, date: e.date, startTime: e.startTime ?? null, guests: e.guests, venue: e.venue, option: e.status === "option", ...progress(e) }));
 
     // ------------------------------------------------ chiffres
-    const f = financesOf(books, month, now);
-    const margins = (await marginRows(ctx, books, month)).filter((m) => m.counted && m.status !== "annule");
-    const plannedCents = margins.reduce((a, m) => a + (m.plannedMarginCents ?? 0), 0);
+    const figures = async () => {
+      const f = financesOf(books, month, now);
+      const margins = (await marginRows(ctx, books, month)).filter((m) => m.counted && m.status !== "annule");
+      return { receivedCents: f.receivedCents, toReceiveCents: f.toReceiveCents, lateCents: f.lateCents, marginCents: margins.reduce((a, m) => a + (m.plannedMarginCents ?? 0), 0), salesHtCents: margins.reduce((a, m) => a + m.salesHtCents, 0), events: margins.length };
+    };
+    const toSign = quotes.filter((q) => q.validUntil >= now);
     const stats = {
-      fresh: fresh.length, oldest: fresh.length ? Math.min(...fresh.map((r) => r.lastMessageAt)) : null, quotesCents: quotes.reduce((a, q) => a + q.totalCents, 0), quotes: quotes.length,
-      receivedCents: f.receivedCents, toReceiveCents: f.toReceiveCents, lateCents: f.lateCents, marginCents: plannedCents, salesHtCents: margins.reduce((a, m) => a + m.salesHtCents, 0), events: margins.length,
+      fresh: fresh.length, oldest: fresh.length ? Math.min(...fresh.map((r) => r.lastMessageAt)) : null, quotesCents: toSign.reduce((a, q) => a + q.totalCents, 0), quotes: toSign.length,
+      /** Réservé à l'administration, comme la rubrique Finances. */
+      finances: admin ? await figures() : null,
     };
 
     // ------------------------------------------------ week-ends
@@ -166,7 +173,7 @@ export const today = query({
       name: ctx.user.name, todos, next, stats, weekends,
       coming: coming ? { when: `${relativeDay(coming.on, now).startsWith("dans") ? `le ${longDay(coming.on, false)}` : relativeDay(coming.on, now)}`, what: coming.what } : null,
       guide: guide?.some((g) => !g.done) ? guide : null,
-      activity: activity.map((x) => ({ _id: x._id, at: x.at, text: x.text, by: x.by, href: x.eventId ? `/evenements/${x.eventId}` : x.quoteId ? `/devis?fiche=${x.quoteId}` : x.requestId ? `/demandes?fiche=${x.requestId}` : x.clientId ? `/clients?fiche=${x.clientId}` : null })),
+      activity: activity.filter((x) => admin || x.kind !== "bilan").slice(0, 6).map((x) => ({ _id: x._id, at: x.at, text: x.text, by: x.by, href: x.eventId ? `/evenements/${x.eventId}` : x.quoteId ? `/devis?fiche=${x.quoteId}` : x.requestId ? `/demandes?fiche=${x.requestId}` : x.clientId ? `/clients?fiche=${x.clientId}` : null })),
     };
   },
 });

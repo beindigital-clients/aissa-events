@@ -19,7 +19,7 @@ export const shiftPeriod = (p: Period, n: number): Period => (isMonth(p) ? addMo
 /** Mois montrés par le graphique : l'année entière, ou trois mois avant et deux mois après le mois choisi. */
 export const chartMonths = (p: Period): string[] => (isMonth(p) ? [-3, -2, -1, 0, 1, 2].map((n) => addMonths(p, n)) : Array.from({ length: 12 }, (_, i) => `${p}-${String(i + 1).padStart(2, "0")}`));
 
-interface InvoiceLike { _id: string; number?: string; kind: string; status: string; eventId: string; clientId: string; amountCents: number; vatMode: Vat["mode"]; vatRateBp: number; dueOn: Day; paidOn?: Day }
+interface InvoiceLike { _id: string; number?: string; kind: string; status: string; eventId: string; clientId: string; amountCents: number; vatMode: Vat["mode"]; vatRateBp: number; dueOn: Day; paidOn?: Day; refInvoiceId?: string }
 interface OrderLike { _id: string; number: string; vendorId: string; eventId?: string; status: string; title: string; totalCents: number; neededOn?: Day; invoice?: { cents: number; dueOn?: Day; at: number }; paidOn?: Day }
 interface ExpenseLike { _id: string; label: string; category: string; cents: number; on: Day; eventId?: string }
 interface EventLike { _id: string; name: string; caution: { status: string; keptCents: number; returnedOn?: Day } }
@@ -34,6 +34,10 @@ export interface Books {
 }
 /** Une ligne qui explique un chiffre. `cents` est le montant compté dans ce chiffre. */
 export interface Entry { id: string; label: string; detail: string; on?: Day; cents: number; htCents: number; vatCents: number; href: string }
+
+/** Ce qu'il reste à régler sur une facture émise : ses avoirs en attente s'en déduisent. Rien sur un avoir. */
+export const owedOf = (i: Pick<InvoiceLike, "_id" | "kind" | "status" | "amountCents">, all: readonly Pick<InvoiceLike, "kind" | "status" | "amountCents" | "refInvoiceId">[]): number =>
+  i.status !== "emise" || i.kind === "avoir" ? 0 : Math.max(0, all.reduce((a, x) => a + (x.kind === "avoir" && x.status === "emise" && x.refInvoiceId === i._id ? x.amountCents : 0), i.amountCents));
 
 /** Hors taxes, avec le même arrondi pour une facture et pour l'avoir qui l'annule. */
 export const signedHt = (ttc: number, vat: Vat): number => (ttc < 0 ? -toHt(-ttc, vat) : toHt(ttc, vat));
@@ -108,7 +112,7 @@ export function financesOf(b: Books, period: Period, today: Day): Finances {
   const spent = [...allOut.filter((r) => inPeriod(r.on, period)).sort(byDay), ...fixedEntries(b, monthsOf(period).filter(done))];
   const oldest = (a: Entry, c: Entry) => (a.on ?? "9").localeCompare(c.on ?? "9");
   const toReceive = open.map((i) => invoiceEntry(b, i, i.dueOn)).sort(oldest);
-  const late = open.filter((i) => i.status === "emise" && i.kind !== "avoir" && i.dueOn < today).map((i) => invoiceEntry(b, i, i.dueOn)).sort(oldest);
+  const late = open.filter((i) => i.dueOn < today && owedOf(i, open) > 0).map((i) => invoiceEntry(b, { ...i, amountCents: owedOf(i, open) }, i.dueOn)).sort(oldest);
   const toPay = owed.map((o) => orderEntry(b, o, due(o))).sort(oldest);
 
   // ce qui est attendu et déjà dépassé compte dans le mois en cours

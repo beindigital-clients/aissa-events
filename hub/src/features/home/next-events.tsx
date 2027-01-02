@@ -28,7 +28,7 @@ export function NextEvents({ events, day }: { events: Ev[]; day: string }) {
     <div className="flex flex-col gap-6">
       {main ? <Hero e={main} day={day} /> : null}
       {others.length ? (
-        <Section title={main ? "Ensuite" : "Prochains rendez-vous"} action={<Button asChild variant="ghost" size="sm" className="h-10"><Link href="/evenements">Calendrier</Link></Button>} flush>
+        <Section title={main ? "Ensuite" : "Prochains rendez-vous"} action={<Button asChild variant="outline"><Link href="/evenements">Calendrier</Link></Button>} flush>
           <ul className="divide-y border-t">
             {others.map((e) => (
               <li key={e._id} className="relative flex flex-col gap-2 px-5 py-3.5 has-[a:hover]:bg-muted/50">

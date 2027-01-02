@@ -16,16 +16,19 @@ import { cn } from "@/lib/utils";
 import { CATEGORIES, SOURCE_KIND } from "@shared/labels";
 import { shortDay } from "@shared/dates";
 import { formatQty } from "@shared/money";
+import { useAdmin } from "@/features/quotes/parts";
 import { FillPanel } from "./fill-panel";
 import { ItemForm } from "./item-form";
 import { Margin, marginText, plural, rowLink, useAddress, useKept, useOpenings } from "./pieces";
 
 const ALL = "Tout";
-const COLS = "@3xl:grid-cols-[minmax(0,2.3fr)_minmax(0,1.4fr)_9.5rem_7.5rem_8.5rem]";
+/** Sans la marge pour l'équipe. */
+const cols = (margin: boolean): string => (margin ? "@3xl:grid-cols-[minmax(0,2.3fr)_minmax(0,1.4fr)_9.5rem_7.5rem_8.5rem]" : "@3xl:grid-cols-[minmax(0,2.3fr)_minmax(0,1.4fr)_9.5rem_7.5rem]");
 export const providerOf = (i: CatalogRow): string => (i.parts.length ? `Pack, ${plural(i.parts.length, "élément")}` : i.source === "prestataire" ? (i.vendorName ?? "Prestataire à choisir") : SOURCE_KIND[i.source]);
 
 export function CatalogPage() {
   const all = useQuery(api.catalog.list, {});
+  const admin = useAdmin();
   const at = useAddress();
   const [term, setTerm] = useState("");
   const [category, setCategory] = useState(ALL);
@@ -42,7 +45,7 @@ export function CatalogPage() {
   const shownId = useKept(fiche);
   const close = () => at.set({ fiche: null, nouveau: null, modifier: null }, "replace");
   const open = (id: string) => at.set({ fiche: id, nouveau: null, modifier: null });
-  if (!all) return <Page><Header /><Section flush><Rows n={9} /></Section></Page>;
+  if (!all) return <Page><Header admin={admin} /><Section flush><Rows n={9} /></Section></Page>;
 
   const live = all.filter((i) => !i.archivedAt);
   const sold = live.filter((i) => !i.internal);
@@ -56,7 +59,7 @@ export function CatalogPage() {
 
   return (
     <Page>
-      <Header quiet={pending.length > 0} onNew={all.length ? () => at.set({ nouveau: "1", fiche: null }) : undefined} />
+      <Header admin={admin} quiet={admin && pending.length > 0} onNew={all.length ? () => at.set({ nouveau: "1", fiche: null }) : undefined} />
       {all.length === 0 ? (
         <Section>
           <EmptyState
@@ -68,7 +71,7 @@ export function CatalogPage() {
         </Section>
       ) : (
         <>
-          {pending.length ? (
+          {admin && pending.length ? (
             <Alert variant="warning" className="flex flex-wrap items-center gap-x-4 gap-y-3">
               <CircleAlertIcon />
               <div className="min-w-0 flex-1 basis-64">
@@ -82,13 +85,13 @@ export function CatalogPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Choice label="Catégorie" value={category} onChange={setCategory} options={categories.map((c) => ({ value: c, label: c }))} className="hidden @5xl:flex" />
               <Pick label="Catégorie" value={category} onChange={setCategory} options={categories.map((c) => ({ value: c, label: c === ALL ? "Toutes les catégories" : c }))} className="bg-card @md:w-64 @5xl:hidden" />
-              <SearchField value={term} onChange={setTerm} placeholder="Chercher une prestation" className="sm:w-64" />
+              <SearchField value={term} onChange={setTerm} placeholder="Chercher une prestation" className="sm:w-auto sm:min-w-44 sm:max-w-72 sm:flex-1" />
             </div>
           </div>
           {groups.length ? (
             <Section flush className="@container">
-              <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground @3xl:grid", COLS)}>
-                <span>Prestation</span><span>Fournie par</span><span className="text-right">Prix TTC</span><span className="text-right">Coût HT</span><span className="text-right">Marge HT</span>
+              <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground @3xl:grid", cols(admin))}>
+                <span>Prestation</span><span>Fournie par</span><span className="text-right">Prix TTC</span><span className="text-right">Coût HT</span>{admin ? <span className="text-right">Marge HT</span> : null}
               </div>
               {groups.map((g) => <Group key={g.c} title={g.c} rows={g.rows} onOpen={open} />)}
             </Section>
@@ -119,20 +122,21 @@ export function CatalogPage() {
   );
 }
 
-const Header = ({ onNew, quiet }: { onNew?: () => void; quiet?: boolean }) => <PageHeader title="Catalogue" description="Prix de vente TTC, coût HT et marge de chaque prestation." actions={onNew ? <Button variant={quiet ? "outline" : "default"} onClick={onNew}><PlusIcon data-icon="inline-start" />Nouvelle prestation</Button> : undefined} />;
+const Header = ({ admin, onNew, quiet }: { admin: boolean; onNew?: () => void; quiet?: boolean }) => <PageHeader title="Catalogue" description={admin ? "Prix de vente TTC, coût HT et marge de chaque prestation." : "Prix de vente TTC et coût HT de chaque prestation."} actions={onNew ? <Button variant={quiet ? "outline" : "default"} onClick={onNew}><PlusIcon data-icon="inline-start" />Nouvelle prestation</Button> : undefined} />;
 
 function Group({ title, rows, onOpen }: { title: string; rows: CatalogRow[]; onOpen: (id: string) => void }) {
+  const margin = useAdmin();
   return (
     <section aria-label={title || undefined} className="border-b last:border-b-0">
       {title ? <h2 className="bg-muted/60 px-5 py-2 text-xs font-semibold">{title}</h2> : null}
       <ul className="divide-y">
         {rows.map((i) => (
-          <li key={i._id} className={cn("relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-muted/50", COLS)}>
+          <li key={i._id} className={cn("relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-muted/50", cols(margin))}>
             <button type="button" onClick={() => onOpen(i._id)} className={rowLink}>{i.name}</button>
             <span className="row-start-2 text-muted-foreground @3xl:row-start-auto">{providerOf(i)}</span>
             <span className="col-start-2 row-start-1 text-right whitespace-nowrap @3xl:col-start-auto @3xl:row-start-auto">{i.internal ? null : <><Money cents={i.priceCents} className="font-medium @3xl:font-normal" /> <span className="text-xs text-muted-foreground">/ {i.unit}</span></>}</span>
-            <span className={cn("text-right", i.internal || i.costMissing ? "col-start-2 row-start-2 @3xl:col-start-auto @3xl:row-start-auto" : "hidden @3xl:block")}>{i.costMissing ? <Badge variant="warning">À renseigner<span className="sr-only"> : coût</span></Badge> : <Money cents={i.unitCostCents} />}</span>
-            {i.internal || i.costMissing ? <span className="hidden @3xl:block" /> : <Margin pct={i.marginPct} className="col-start-2 row-start-2 @3xl:col-start-auto @3xl:row-start-auto" />}
+            <span className={cn("text-right", i.internal || i.costMissing || !margin ? "col-start-2 row-start-2 @3xl:col-start-auto @3xl:row-start-auto" : "hidden @3xl:block")}>{i.costMissing ? <Badge variant="warning">À renseigner<span className="sr-only"> : coût</span></Badge> : <Money cents={i.unitCostCents} />}</span>
+            {!margin ? null : i.internal || i.costMissing || i.marginPct === null ? <span className="hidden @3xl:block" /> : <Margin pct={i.marginPct} className="col-start-2 row-start-2 @3xl:col-start-auto @3xl:row-start-auto" />}
           </li>
         ))}
       </ul>
@@ -177,7 +181,7 @@ function ItemPanel({ open, item, onClose, onEdit, onOpen }: { open: boolean; ite
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {item.internal ? null : <Figure label="Prix TTC"><Money cents={item.priceCents} /></Figure>}
         <Figure label="Coût HT">{item.costMissing ? <Badge variant="warning">À renseigner</Badge> : <Money cents={item.unitCostCents} />}</Figure>
-        {item.internal || item.costMissing ? null : <Figure label={`Marge HT, ${item.marginPct} %`}><Money cents={item.marginCents} className={marginText(item.marginPct)} /></Figure>}
+        {item.internal || item.costMissing || item.marginCents === null || item.marginPct === null ? null : <Figure label={`Marge HT, ${item.marginPct} %`}><Money cents={item.marginCents} className={marginText(item.marginPct)} /></Figure>}
       </dl>
       {item.parts.length ? (
         <section className="flex flex-col gap-1">

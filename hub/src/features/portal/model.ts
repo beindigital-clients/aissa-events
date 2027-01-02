@@ -1,7 +1,6 @@
 /** Ce que l'espace client demande ou montre selon l'étape. Calculs purs, testés dans `tests/espace-etapes.test.ts`. */
 import type { PortalView, SignedView } from "@convex/portal";
 import { capital, dayInParis as dayOf, daysBetween, frenchTime, longDay, type Day } from "@shared/dates";
-import { formatQty } from "@shared/money";
 import type { AvenantData, DevisData, DocCompany, FactureData } from "@/features/documents/types";
 
 export type Invoice = SignedView["invoices"][number];
@@ -57,7 +56,7 @@ export function progress(v: PortalView, today: Day): Progress[] {
 export const hour = (t: string): string => frenchTime(t).replace(/ 00$/, "").replace(/ /g, "\u00a0");
 /** L'état d'une facture, dit au client. */
 export function payLabel(i: Invoice, today: Day): { label: string; tone: "success" | "warning" | "danger" | "neutral" } | null {
-  if (i.status === "payee") return { label: i.kind === "avoir" ? "Réglé" : "Payé", tone: "success" };
+  if (i.status === "payee") return { label: i.kind === "avoir" ? "Remboursé" : "Payé", tone: "success" };
   if (i.status !== "emise" || i.kind === "avoir") return null;
   return i.dueOn < today ? { label: "En retard", tone: "danger" } : { label: "À régler", tone: "warning" };
 }
@@ -67,9 +66,6 @@ export const countdown = (date: Day, today: Day): string => {
   const n = daysBetween(today, date);
   return n === 0 ? "C'est aujourd'hui" : n === 1 ? "C'est demain" : n > 1 ? `Dans ${n} jours` : "";
 };
-/** « 50 chaises Napoléon » s'écrit « 50 × chaise Napoléon » : aucun pluriel à deviner. */
-const lower = (s: string): string => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-export const includesText = (l: Line): string => l.includes.map((c) => (c.qty > 1 ? `${formatQty(c.qty)} × ${lower(c.name)}` : lower(c.name))).join(", ");
 /** L'IBAN par groupes de quatre, comme sur un relevé. */
 export const ibanText = (iban: string): string => iban.replace(/\s/g, "").replace(/(.{4})(?=.)/g, "$1 ");
 

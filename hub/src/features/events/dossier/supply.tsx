@@ -100,7 +100,7 @@ function Material() {
               {ready ? (
                 <div className="flex flex-wrap items-center gap-x-5">
                   <label className="flex min-h-11 cursor-pointer items-center gap-2.5"><Checkbox className="size-5 rounded-md" checked={m.out} onCheckedChange={(x) => set([m], { out: x === true })} aria-label={`${m.name} : sorti`} />Sorti</label>
-                  <label className={cn("flex min-h-11 items-center gap-2.5", m.out ? "cursor-pointer" : "opacity-50")}><Checkbox className="size-5 rounded-md" checked={m.back} disabled={!m.out} onCheckedChange={(x) => set([m], { back: x === true })} aria-label={`${m.name} : revenu`} />Revenu</label>
+                  <label className={cn("flex min-h-11 items-center gap-2.5", m.out ? "cursor-pointer" : "text-muted-foreground")}><Checkbox className="size-5 rounded-md" checked={m.back} disabled={!m.out} onCheckedChange={(x) => set([m], { back: x === true })} aria-label={`${m.name} : revenu`} />Revenu</label>
                   {m.back ? <Missing key={`${m._id}${m.missing}`} item={m} onSave={(n) => set([m], { missing: n }, n ? `${n} × ${m.name} non revenus.` : "Tout est revenu.")} /> : null}
                 </div>
               ) : null}

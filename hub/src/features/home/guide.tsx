@@ -13,7 +13,7 @@ type Step = NonNullable<HomeData["guide"]>[number];
 const TEXT: Record<Step["key"], { title: string; text: string; button: string; href?: string }> = {
   entreprise: { title: "Vérifier vos coordonnées", text: "Adresse, téléphone, SIRET et IBAN : ils figurent sur vos devis et factures.", button: "Remplir", href: "/reglages?section=entreprise" },
   contrat: { title: "Relire votre contrat", text: "Le client le signe en même temps que le devis.", button: "Relire", href: "/reglages?section=contrat" },
-  catalogue: { title: "Importer votre catalogue 2026", text: "Vos formules et vos prix, repris du site. Vous pourrez tout modifier.", button: "Importer" },
+  catalogue: { title: "Importer votre catalogue 2026", text: "Vos packs et vos prix, repris du site. Vous pourrez tout modifier.", button: "Importer" },
   messagerie: { title: "Brancher l'envoi des e-mails", text: "En attendant, le hub prépare chaque message et vous le copiez.", button: "Voir", href: "/reglages?section=connexions" },
   site: { title: "Relier votre site", text: "Les demandes du site arriveront toutes seules.", button: "Voir", href: "/reglages?section=connexions" },
 };

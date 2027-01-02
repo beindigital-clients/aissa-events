@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
-import { MAX_FAILED } from "../convex/lib/authCore";
+import { MAX_FAILED, newSecretToken, sha256Hex } from "../convex/lib/authCore";
 import { hub, type T } from "./support";
 
 const PASSWORD = "essai-hub-2027";
@@ -16,6 +16,12 @@ async function invited(h: Awaited<ReturnType<typeof hub>>, role: "admin" | "equi
   const r = await h.t.mutation(api.auth.useLink, { secret: secretOf(value.url), password: "un-bon-secret-27" });
   if (!r.ok) throw new Error(r.error);
   return { session: r.session, url: value.url, ...(await as(h.t, r.session)) };
+}
+/** Un lien « mot de passe oublié » en circulation : la base n'en garde que l'empreinte, le test le fabrique donc lui-même. */
+async function forgotten(t: T, userId: Id<"users">, email: string): Promise<string> {
+  const secret = newSecretToken();
+  await t.run(async (ctx) => void (await ctx.db.insert("authLinks", { kind: "reset", tokenHash: await sha256Hex(secret), userId, email, expiresAt: Date.now() + 3_600_000 })));
+  return secret;
 }
 
 describe("connexion", () => {
@@ -63,21 +69,20 @@ describe("liens", () => {
     const h = await hub();
     const n = await invited(h);
     const a = (await h.me.mutation(api.auth.memberLink, { userId: n.userId })).value.url;
-    await h.t.mutation(api.auth.requestReset, { email: "nora@example.com" });
-    const other = await h.t.run(async (ctx) => (await ctx.db.query("emails").collect()).at(-1)!.action!.url);
+    const other = await forgotten(h.t, n.userId, "nora@example.com");
     expect((await h.t.mutation(api.auth.useLink, { secret: secretOf(a), password: "encore-un-secret-27" })).ok).toBe(true);
-    expect((await h.t.mutation(api.auth.useLink, { secret: secretOf(other), password: "troisieme-secret-27" })).ok).toBe(false);
+    expect((await h.t.mutation(api.auth.useLink, { secret: other, password: "troisieme-secret-27" })).ok).toBe(false);
     await expect(n.me.query(api.auth.me, {})).rejects.toThrow();
   });
   it("changer son mot de passe garde l'appareil courant et rend le lien d'oubli inutile", async () => {
     const h = await hub();
     const n = await invited(h);
-    await h.t.mutation(api.auth.requestReset, { email: "nora@example.com" });
-    const link = await h.t.run(async (ctx) => (await ctx.db.query("emails").collect()).at(-1)!.action!.url);
+    const link = await forgotten(h.t, n.userId, "nora@example.com");
+    expect(await h.t.query(api.auth.readLink, { secret: link })).toMatchObject({ kind: "reset" });
     expect((await n.me.mutation(api.auth.changePassword, { current: "faux", next: "encore-un-secret-27" })).value.error).toBeTruthy();
     expect((await n.me.mutation(api.auth.changePassword, { current: "un-bon-secret-27", next: "encore-un-secret-27" })).value.error).toBeNull();
     expect(await n.me.query(api.auth.me, {})).toMatchObject({ name: "Nora" });
-    expect(await h.t.query(api.auth.readLink, { secret: secretOf(link) })).toBeNull();
+    expect(await h.t.query(api.auth.readLink, { secret: link })).toBeNull();
   });
   it("un accès désactivé ne revient pas par un lien", async () => {
     const h = await hub();

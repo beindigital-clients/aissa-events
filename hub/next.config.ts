@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
       headers: [
         { key: "Content-Security-Policy", value: csp },
         { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
         { key: "Referrer-Policy", value: "no-referrer" },
         { key: "X-Robots-Tag", value: "noindex, nofollow" },
         { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },

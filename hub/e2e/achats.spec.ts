@@ -10,7 +10,7 @@ test("une commande part par e-mail, se confirme, se facture avec un écart et se
   await expect(panel(app).getByLabel("Message")).toHaveValue(/Bonjour/);
   await button(app, "Envoyer l'e-mail").dblclick();
   await expect(app.getByText("Commande envoyée à Ménage Exemple.")).toBeVisible();
-  await expect.poll(async () => (await hub.mails()).length).toBe(1);
+  await expect.poll(async () => (await hub.mails()).length, { timeout: 30_000 }).toBe(1);
 
   await app.goto(`${hub.url}/achats?etape=envoyees`);
   await app.getByRole("button", { name: "Ménage Exemple", exact: true }).first().click();

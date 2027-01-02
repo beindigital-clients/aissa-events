@@ -16,6 +16,7 @@ import { useSave } from "@/lib/save";
 import { CATEGORIES, UNITS } from "@shared/labels";
 import { formatCents, rate, toHt } from "@shared/money";
 import type { SourceKind } from "@shared/catalog";
+import { useAdmin } from "@/features/quotes/parts";
 import { FormPanel } from "./pieces";
 
 const NEW_STOCK = "nouveau";
@@ -23,6 +24,8 @@ const LATER = "plus-tard";
 
 /** Création ou modification d'une prestation. `item` absent : création. */
 export function ItemForm({ open, onClose, item, all, onSaved }: { open: boolean; onClose: () => void; item: CatalogRow | null; all: CatalogRow[]; onSaved: (id: string) => void }) {
+  // le coût et la marge reviennent à l'administration
+  const admin = useAdmin();
   const choices = useQuery(api.catalog.choices, {});
   const create = useSave(api.catalog.create);
   const update = useSave(api.catalog.update);
@@ -54,7 +57,7 @@ export function ItemForm({ open, onClose, item, all, onSaved }: { open: boolean;
     setTried(true);
     if (Object.values(errors).some(Boolean)) return;
     const args = {
-      name: f.name, category: f.category, description: f.description, unit: f.unit, priceCents: f.price ?? 0, costCents: f.cost, internal: f.internal, source: f.source,
+      name: f.name, category: f.category, description: f.description, unit: f.unit, priceCents: f.price ?? 0, costCents: admin ? f.cost : undefined, internal: f.internal, source: f.source,
       vendorId: f.vendorId === LATER ? undefined : (f.vendorId as Id<"vendors">), stockItemId: f.stockId === NEW_STOCK ? undefined : (f.stockId as Id<"stockItems">), newStock: f.stockId === NEW_STOCK,
       components: pack ? f.parts.map((p) => ({ itemId: p.itemId, qty: p.qty! })) : undefined,
     };
@@ -145,14 +148,14 @@ export function ItemForm({ open, onClose, item, all, onSaved }: { open: boolean;
               <FieldError>{show("price")}</FieldError>
             </Field>
           )}
-          {pack ? null : (
+          {pack || !admin ? null : (
             <Field>
               <FieldLabel htmlFor="p-cost">Coût HT</FieldLabel>
               <MoneyInput id="p-cost" cents={f.cost} onCents={(c) => set({ cost: c })} placeholder="À renseigner" />
             </Field>
           )}
         </div>
-        {!f.internal && ht !== undefined && cost !== undefined ? (
+        {admin && !f.internal && ht !== undefined && cost !== undefined ? (
           <p role="status" className="rounded-lg bg-muted px-4 py-3">
             {pack ? <>Coût des éléments : <strong className="font-semibold">{formatCents(cost)} HT</strong>. </> : null}
             Marge : <strong className="font-semibold">{formatCents(ht - cost)} HT</strong>{ht > 0 ? `, soit ${rate(ht - cost, ht)} % du prix` : ""}.

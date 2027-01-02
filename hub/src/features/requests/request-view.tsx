@@ -277,7 +277,7 @@ function CloseDialog({ open, onClose, id, quote }: { open: boolean; onClose: () 
           {reason === "autre" ? <Input autoFocus aria-label="Précisez la raison" placeholder="Précisez la raison" value={other} maxLength={300} onChange={(e) => setOther(e.target.value)} /> : null}
         </FieldGroup>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Revenir</Button>
+          <Button variant="outline" onClick={onClose}>Revenir</Button>
           <ActionButton pending={close.pending} disabled={!value} onClick={() => void submit()}>Classer la demande</ActionButton>
         </DialogFooter>
       </DialogContent>

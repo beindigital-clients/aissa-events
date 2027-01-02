@@ -86,12 +86,12 @@ function Sheet({ d, open, onClose, onOpen }: { d: Data; open: boolean; onClose: 
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><p className="text-3xl font-semibold tracking-tight"><Money cents={i.amountCents} /></p>{d.owedCents !== i.amountCents && i.status === "emise" ? <p className="text-muted-foreground">Reste {formatCents(d.owedCents)} après avoir</p> : null}</div>
+          <div><p className="text-3xl font-semibold tracking-tight"><Money cents={i.amountCents} /> <span className="text-sm font-normal tracking-normal text-muted-foreground">{i.vatMode === "assujetti" ? "TTC" : "sans TVA"}</span></p>{d.owedCents !== i.amountCents && i.status === "emise" ? <p className="text-muted-foreground">Reste {formatCents(d.owedCents)} après avoir</p> : null}</div>
           <StatusBadge {...invoiceLabel(i, today)} />
         </div>
         <Unsent message={d.unsent} link={d.link} client={d.client} mail={d.mail} waiting={i.status === "emise"} what={refund ? "votre avoir" : "votre facture"} />
         {i.status === "prevue" ? <Alert><AlertTitle>Pas encore émise</AlertTitle><AlertDescription>Elle partira toute seule le {longDay(i.issueOn)}. Vous pouvez aussi l&apos;émettre maintenant.</AlertDescription></Alert> : null}
-        {refund && (deducted || i.status === "annulee") && d.ref ? <Alert><AlertTitle>Rien à rembourser</AlertTitle><AlertDescription>Cet avoir {i.status === "annulee" ? "annule" : "est déduit de"} la facture {d.ref.number}, pas encore réglée.</AlertDescription></Alert> : null}
+        {refund && (deducted || i.status === "annulee") && d.ref ? <Alert><AlertTitle>Rien à rembourser</AlertTitle><AlertDescription>Cet avoir {i.status === "annulee" ? "annule" : "est déduit de"} la facture {d.ref.number}, pas encore payée.</AlertDescription></Alert> : null}
         {i.status === "annulee" && !refund ? <Alert><AlertTitle>Facture annulée</AlertTitle><AlertDescription>{i.number ? "Un avoir l'annule : il n'y a plus rien à régler." : "Elle n'a jamais été émise."}</AlertDescription></Alert> : null}
         <Facts
           items={[
@@ -168,7 +168,7 @@ function Credit({ d, onClose, onOpen }: { d: Data; onClose: () => void; onOpen: 
       <FieldGroup>
         <Field><FieldLabel asChild><span>Montant</span></FieldLabel><Choice label="Montant de l'avoir" value={part} onChange={setPart} options={[{ value: "tout", label: `Toute la facture, ${formatCents(max)}` }, { value: "partie", label: "Une partie" }]} /></Field>
         {part === "partie" ? <Field data-invalid={tried && bad}><FieldLabel htmlFor={`${ids}-c`}>Montant TTC à déduire</FieldLabel><MoneyInput id={`${ids}-c`} cents={cents} onCents={setCents} className="w-44" aria-invalid={tried && bad} />{tried && bad ? <FieldError>Indiquez un montant entre 1 centime et {formatCents(max)}.</FieldError> : null}</Field> : (
-          <Field><FieldLabel asChild><span>Ensuite</span></FieldLabel><Choice label="Suite à donner" value={redo} onChange={setRedo} options={[{ value: "non", label: "Rien d'autre" }, { value: "oui", label: "Préparer une nouvelle facture" }]} />{redo === "oui" ? <FieldDescription>Une facture du même montant est préparée, à émettre quand vous le souhaitez.</FieldDescription> : null}</Field>
+          <Field><FieldLabel asChild><span>Ensuite</span></FieldLabel><Choice label="Suite à donner" value={redo} onChange={setRedo} options={[{ value: "non", label: "Rien d'autre" }, { value: "oui", label: "Préparer une nouvelle facture" }]} />{redo === "oui" ? <FieldDescription>{d.invoice.status === "payee" ? "Une facture du même montant est émise tout de suite et reprend le paiement déjà reçu : le client n'a rien à régler." : "Une facture du même montant est préparée. Elle part demain matin, ou dès que vous l'émettez : corrigez d'abord la fiche du client si besoin."}</FieldDescription> : null}</Field>
         )}
         <Field><FieldLabel htmlFor={`${ids}-r`}>Raison, imprimée sur l&apos;avoir</FieldLabel><Input id={`${ids}-r`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="Geste commercial" /></Field>
       </FieldGroup>

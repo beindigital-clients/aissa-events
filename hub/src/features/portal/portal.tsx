@@ -32,7 +32,7 @@ export function PortalPage({ token }: { token: string }) {
   return (
     <div data-espace="page" className="@container">
       {ready ? <Space token={token} readOnly={apercu} asTeam={apercu && session !== null} /> : <Loading />}
-      <noscript><p className="p-6 text-center">Cette page a besoin de JavaScript. Activez-le dans votre navigateur, ou écrivez à Aïssa Events.</p></noscript>
+      <noscript><p className="p-6 text-center">Votre navigateur ne peut pas afficher cette page. Ouvrez-la sur un autre appareil, ou écrivez à Aïssa Events.</p></noscript>
     </div>
   );
 }

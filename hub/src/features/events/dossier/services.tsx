@@ -8,7 +8,7 @@ import { ActionButton, EmptyState, Money, Section, StatusBadge } from "@/compone
 import { Button } from "@/components/ui/button";
 import { useSave } from "@/lib/save";
 import { dayInParis, shortDay } from "@shared/dates";
-import { lineTotal } from "@shared/catalog";
+import { includesText, lineTotal } from "@shared/catalog";
 import { formatCents, formatQty } from "@shared/money";
 import { PaperPanel } from "./dialogs";
 import { useDossier } from "./shared";
@@ -76,14 +76,14 @@ function Pending({ amendment: a }: { amendment: ReturnType<typeof useDossier>["d
         <div className="sm:text-right"><p className="text-xl font-semibold">{a.diffCents ? <Money cents={a.diffCents} sign /> : "Même prix"}</p><p className="text-muted-foreground">Nouveau total : {formatCents(a.after.totalCents)}</p></div>
       </div>
       <ul className="divide-y border-t">
-        {a.changes.rows.map((r) => <li key={`${r.kind}${r.name}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3"><span className="min-w-0 flex-1 basis-48"><span className="block font-medium">{r.name}</span><span className="text-muted-foreground">{r.detail}</span></span><span className="flex items-center gap-4"><StatusBadge {...CHANGE[r.kind]} /><Money cents={r.diffCents} sign className="min-w-20 text-right" /></span></li>)}
+        {a.changes.rows.map((r) => <li key={`${r.kind}${r.name}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3"><span className="min-w-0 flex-1 basis-48"><span className="block font-medium">{r.name}</span><span className="text-muted-foreground">{r.detail}{r.includes ? `. ${includesText(r.includes)}` : ""}</span></span><span className="flex items-center gap-4"><StatusBadge {...CHANGE[r.kind]} /><Money cents={r.diffCents} sign className="min-w-20 text-right" /></span></li>)}
         {a.changes.other.map((o) => <li key={o.label} className="px-5 py-3"><span className="font-medium">{o.label}</span><span className="block text-muted-foreground">{o.before} devient {o.after}</span></li>)}
       </ul>
       <div className="flex flex-wrap gap-2 border-t px-5 py-4">
         {d.client?.email ? <ActionButton pending={remind.pending} onClick={() => void remind.run({ id: a._id }, d.mailReady ? `Relance envoyée à ${d.client?.name}.` : "Relance préparée. Copiez-la dans l'onglet Suivi pour l'envoyer.")}>Relancer le client</ActionButton> : null}
         <Button variant="outline" onClick={() => setPaper(true)}>Le client a donné son accord</Button>
         {d.quote ? <Button variant="outline" asChild><a href={d.quote.portal} target="_blank" rel="noopener"><ExternalLinkIcon data-icon="inline-start" />Espace client</a></Button> : null}
-        <ActionButton variant="ghost" pending={cancel.pending} onClick={() => void cancel.run({ id: a._id }, "Modification retirée.")}>Retirer</ActionButton>
+        <ActionButton variant="ghost" pending={cancel.pending} onClick={() => void cancel.run({ id: a._id }, "Modification retirée.")}>Retirer la modification</ActionButton>
       </div>
       {paper ? <PaperPanel id={a._id} onClose={() => setPaper(false)} /> : null}
     </section>

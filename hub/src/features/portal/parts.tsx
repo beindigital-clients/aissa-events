@@ -8,10 +8,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { lineTotal } from "@shared/catalog";
+import { includesText, lineTotal } from "@shared/catalog";
 import { formatCents, formatQty, vatOf } from "@shared/money";
 import { GestureNote, type useGesture } from "./gesture";
-import { includesText, type Line } from "./model";
+import type { Line } from "./model";
 
 /** Un bloc de la page. `main` : ce qu'il y a à faire maintenant, le seul bloc surligné. */
 export function Block({ id, title, children, main, className }: { id?: string; title: ReactNode; children: ReactNode; main?: boolean; className?: string }) {
@@ -49,7 +49,7 @@ export function Prices({ lines, discountCents, totalCents, vat }: { lines: Line[
             </div>
             <div className="flex max-w-prose flex-col gap-1 text-muted-foreground">
               {l.description ? <span className="whitespace-pre-line wrap-anywhere">{l.description}</span> : null}
-              {l.includes.length ? <span>Comprend : {includesText(l)}.</span> : null}
+              {l.includes.length ? <span>{includesText(l.includes)}</span> : null}
               {l.qty !== 1 ? <span className="tnum">{formatQty(l.qty)} × {formatCents(l.priceCents)}{l.unit && l.unit !== "forfait" ? `, par ${l.unit}` : ""}</span> : null}
             </div>
           </li>

@@ -27,6 +27,7 @@ projet du dossier parent ; les deux ne partagent aucun code et se parlent par HT
 - Montants : centimes entiers. Ventes TTC, coûts hors taxes. Jours : `AAAA-MM-JJ`, heure de Paris.
 - Le devis signé, l'événement, les factures et les commandes restent d'accord : passer par `model/engine.ts`, ne pas réécrire ses effets.
 - Une facture émise ne change plus. Une fiche citée ailleurs s'archive.
+- Deux rôles. L'équipe fait le travail de tous les jours et voit les coûts utiles aux commandes et au catalogue. `requireAdmin` réserve à l'administration : finances, marges, bilans et dépenses, réglages, accès, mise en ligne du site, annulation d'un événement signé, coûts du catalogue. Le serveur ne renvoie pas ce que la personne ne doit pas lire, et l'écran ne lui propose pas ce qui serait refusé. `tests/securite.test.ts` tient la liste des fonctions ouvertes sans compte et celle des fonctions réservées.
 - Un texte saisi passe par `clean` ou `optional`, un montant par `money`.
 - Après l'ajout d'un fichier dans `convex/` : `pnpm codegen`.
 
@@ -37,6 +38,10 @@ projet du dossier parent ; les deux ne partagent aucun code et se parlent par HT
 - Petit écran : rien ne déborde à 390 px. Une table se présente en lignes empilées ou défile dans son cadre. « Agrandir le texte » porte la base à 20 px : tailles en rem, pas de hauteur fixe autour d'un texte.
 - Couleurs : seulement les jetons (`bg-card`, `text-muted-foreground`, variantes de `Badge`).
 - Textes : vouvoiement, phrases courtes, aucun mot technique. Un bouton dit ce qui se passe (« Envoyer le devis »), le message qui suit le confirme (« Devis envoyé. »). On dit « Espace Events », jamais « la salle ».
+
+## Mettre en ligne
+
+Avant d'ouvrir le hub sur une adresse publique, ajouter la variable Convex `SETUP_CODE` : sans elle, la première personne qui ouvre l'adresse crée le compte d'administration. Elle peut être retirée ensuite.
 
 ## Essayer et vérifier
 

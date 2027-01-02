@@ -147,6 +147,19 @@
 @utility tnum {
   font-variant-numeric: tabular-nums;
 }
+/* Zone à toucher d'au moins 40 px autour d'une case, d'un interrupteur ou d'un lien court, sans changer le dessin. */
+@utility touch-target {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.5rem);
+    height: max(100%, 2.5rem);
+    translate: -50% -50%;
+  }
+}
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

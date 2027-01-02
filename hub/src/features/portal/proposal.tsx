@@ -84,7 +84,7 @@ export function Proposal({ v }: { v: PortalView }) {
               </li>
             ))}
           </ol>
-          <p className="max-w-prose text-muted-foreground">Entre {q.company.companyName}{q.company.siret ? `, SIRET ${q.company.siret}` : ""}, et {v.client.name}.</p>
+          <p className="max-w-prose text-muted-foreground">Entre {q.company.companyName}{q.company.siret ? `, SIRET ${q.company.siret}` : ""}, et {v.client.name.replace(/\.$/, "")}.</p>
           <PdfButton kind="devis" data={quoteDoc(v)} className="h-auto min-h-11 py-1.5 whitespace-normal @xl:self-start">Télécharger le devis et le contrat</PdfButton>
         </Block>
 

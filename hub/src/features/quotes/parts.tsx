@@ -21,6 +21,7 @@ import { mailHref, whatsappHref } from "@shared/contact";
 import { isDay } from "@shared/dates";
 import type { Check } from "@shared/quotes";
 import type { SaveState } from "./autosave";
+import { greeting } from "@shared/labels";
 
 type Client = Pick<Doc<"clients">, "name" | "email" | "phone" | "contactName">;
 
@@ -35,7 +36,7 @@ export function Unsent({ message, link, client, mail, waiting, what }: { message
   const sent = useSave(api.outbox.markSent);
   const alone = !message && mail === "sans_adresse" && waiting;
   if (!message && !alone) return null;
-  const text = message ? [message.body, message.action ? `${message.action.label} : ${message.action.url}` : ""].filter(Boolean).join("\n\n") : `Bonjour ${client?.contactName ?? client?.name ?? ""},\n\nVoici ${what} : ${link}\n\nJe reste disponible pour toute question.`;
+  const text = message ? [message.body, message.action ? `${message.action.label} : ${message.action.url}` : ""].filter(Boolean).join("\n\n") : `${greeting(client)},\n\nVoici ${what} : ${link}\n\nJe reste disponible pour toute question.`;
   const wa = client?.phone ? whatsappHref(client.phone, text) : null;
   return (
     <Alert variant="warning">

@@ -15,7 +15,7 @@ import { plural, rowLink, useAddress, useOpenings } from "@/features/catalog/pie
 import { OrderForm } from "./order-form";
 import { OrderPanel, orderLabel, stepLabel, stepOf, type OrderStep } from "./order-panel";
 
-const COLS = "@4xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_6.5rem_11rem_9.5rem] @4xl:gap-x-5";
+const COLS = "@min-[54rem]:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_6.5rem_11rem_9.5rem] @min-[54rem]:gap-x-5";
 const STEPS = [
   { value: "en-cours", label: "En cours" },
   { value: "a-envoyer", label: "À envoyer" },
@@ -102,16 +102,16 @@ export function OrdersPage() {
           </div>
           {rows.length ? (
             <Section flush className="@container">
-              <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground @4xl:grid", COLS)}><span>Commande</span><span>Événement</span><span>Prestation</span><span className="text-right">Montant HT</span><span>Étape</span><span /></div>
+              <div aria-hidden className={cn("hidden gap-x-4 border-b px-5 py-2.5 text-xs font-medium text-muted-foreground @min-[54rem]:grid", COLS)}><span>Commande</span><span>Événement</span><span>Prestation</span><span className="text-right">Montant HT</span><span>Étape</span><span /></div>
               <ul className="divide-y">
                 {rows.map((o) => {
                   const gap = o.invoice ? o.invoice.cents - o.totalCents : 0;
                   return (
                     <li key={o._id} className={cn("relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3.5 transition-colors hover:bg-muted/50", COLS)}>
                       <span className="flex min-w-0 flex-col items-start"><button type="button" onClick={() => at.set({ fiche: o._id, geste: null })} className={rowLink}>{o.vendorName}</button><span className="text-xs text-muted-foreground">{o.number}</span></span>
-                      <span className="flex min-w-0 flex-col @max-4xl:col-span-2">{o.event ? <><span>{o.event.name}</span><span className="text-xs text-muted-foreground">{shortDay(o.event.date)}</span></> : <><span className="text-muted-foreground">Sans événement</span>{o.neededOn ? <span className="text-xs text-muted-foreground">{shortDay(o.neededOn)}</span> : null}</>}</span>
-                      <span className="line-clamp-2 min-w-0 text-muted-foreground @max-4xl:col-span-2">{o.title}</span>
-                      <span className="flex flex-col items-end text-right @max-4xl:col-start-2 @max-4xl:row-start-1"><Money cents={o.dueCents} className="font-medium" />{gap ? <span className={cn("text-xs", gap > 0 ? "text-tone-copper" : "text-tone-green")}><Money cents={gap} sign /><span className="sr-only"> par rapport à la commande</span></span> : null}</span>
+                      <span className="flex min-w-0 flex-col @max-[54rem]:col-span-2">{o.event ? <><span>{o.event.name}</span><span className="text-xs text-muted-foreground">{shortDay(o.event.date)}</span></> : <><span className="text-muted-foreground">Sans événement</span>{o.neededOn ? <span className="text-xs text-muted-foreground">{shortDay(o.neededOn)}</span> : null}</>}</span>
+                      <span className="line-clamp-2 min-w-0 text-muted-foreground @max-[54rem]:col-span-2">{o.title}</span>
+                      <span className="flex flex-col items-end text-right @max-[54rem]:col-start-2 @max-[54rem]:row-start-1"><Money cents={o.dueCents} className="font-medium" />{gap ? <span className={cn("text-xs", gap > 0 ? "text-tone-copper" : "text-tone-green")}><Money cents={gap} sign /><span className="sr-only"> par rapport à la commande</span></span> : null}</span>
                       <span className="flex flex-col items-start gap-1"><StatusBadge {...orderLabel(o)} />{o.status === "facture" && o.invoice?.dueOn ? <span className={cn("text-xs", late(o) ? "font-medium text-tone-copper" : "text-muted-foreground")}>{late(o) ? "En retard, prévu le " : "Avant le "}{shortDay(o.invoice.dueOn)}</span> : null}</span>
                       <span className="flex justify-end">{stepOf(o) ? <ActionButton variant="outline" pending={confirming === o._id} onClick={() => void go(o)} className="relative z-10" aria-label={`${stepLabel(o)}, ${o.vendorName}, ${o.number}`}>{stepLabel(o)}</ActionButton> : null}</span>
                     </li>

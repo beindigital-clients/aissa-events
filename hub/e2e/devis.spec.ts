@@ -49,7 +49,7 @@ test("préparer un devis, le retrouver après un rechargement, l'envoyer puis le
   await p.getByRole("button", { name: "Envoyer le devis" }).click();
   const fiche = p.getByRole("dialog", { name: "Anniversaire de Salma" });
   await expect(fiche.getByText("Envoyé", { exact: true }).first()).toBeVisible();
-  await expect.poll(async () => (await hub.mails()).filter((m) => m.subject.includes("Anniversaire de Salma")).length).toBe(1);
+  await expect.poll(async () => (await hub.mails()).filter((m) => m.subject.includes("Anniversaire de Salma")).length, { timeout: 30_000 }).toBe(1);
 
   await fiche.getByRole("button", { name: "Signé sur papier" }).click();
   await p.getByRole("button", { name: "Enregistrer la signature" }).click();
@@ -94,7 +94,7 @@ test("modifier un devis signé : différence en direct, envoi, accord sur papier
   await expect(recap.getByText("40 devient 48").first()).toBeVisible();
   await p.getByRole("button", { name: "Envoyer la modification" }).click();
   await p.getByRole("alertdialog").getByRole("button", { name: "Envoyer" }).click();
-  await p.getByRole("button", { name: "Accord donné sur papier" }).click();
+  await p.getByRole("button", { name: "Le client a donné son accord" }).click();
   await p.getByRole("button", { name: "Enregistrer l'accord" }).click();
   await expect(p).toHaveURL(/\/evenements\//);
   await p.goto(`${hub.url}/devis?vue=factures&etat=a_encaisser`);

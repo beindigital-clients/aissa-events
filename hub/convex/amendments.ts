@@ -3,7 +3,7 @@
  * les commandes ne bougent qu'à l'accord (`acceptAmendment`).
  */
 import { v } from "convex/values";
-import { linesTotal } from "../shared/catalog";
+import { freezeLines, includesText, linesTotal } from "../shared/catalog";
 import { isDay, isTime, longDay } from "../shared/dates";
 import { formatCents } from "../shared/money";
 import { checkQuote, followGuests } from "../shared/quotes";
@@ -11,11 +11,12 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { fail, mutation, query } from "./lib/functions";
 import { catalogMap, log, money, must, nextNumber, occupancy, optional, todayParis } from "./model/core";
-import { acceptAmendment, amendmentChanges } from "./model/engine";
+import { acceptAmendment, amendmentChanges, hoursAfter } from "./model/engine";
 import { canEmail, portalUrl, queueEmail } from "./model/mail";
 import { settingsOf } from "./model/settings";
 import { cleanLines, guestsOf, mailWay, paperSignature, vPaper, type MailWay } from "./quotes";
 import { vTerms } from "./schema";
+import { greeting } from "../shared/labels";
 
 const WHAT = "Cette modification";
 type Terms = Doc<"amendments">["after"];
@@ -79,16 +80,20 @@ export const save = mutation({
   },
 });
 
-/** Dernier contrôle avant l'envoi ou l'accord : la proposition change quelque chose, et reste possible. */
-async function assertReady(ctx: MutationCtx, m: Doc<"amendments">): Promise<Doc<"events">> {
-  const event = await must(ctx, m.eventId, "Cet événement");
+/** Dernier contrôle avant l'envoi ou l'accord : comparée au dossier du moment, la proposition change quelque chose et reste possible. Ses formules sont alors fixées. */
+async function ready(ctx: MutationCtx, draft: Doc<"amendments">): Promise<{ event: Doc<"events">; m: Doc<"amendments"> }> {
+  const event = await must(ctx, draft.eventId, "Cet événement");
   if (event.status !== "confirme") throw fail("Cet événement ne peut plus être modifié.");
+  const before = termsOf(event);
+  const after = { ...draft.after, ...hoursAfter(event, draft), lines: freezeLines(draft.after.lines, await catalogMap(ctx), event.lines) };
+  const m = { ...draft, before, after, diffCents: after.totalCents - before.totalCents };
   const changes = amendmentChanges(m);
   if (!changes.rows.length && !changes.other.length) throw fail("Rien ne change. Modifiez une quantité, une prestation ou la date.");
   const [client, s, items, busy] = await Promise.all([event.clientId ? ctx.db.get(event.clientId) : null, settingsOf(ctx), catalogMap(ctx), occupancy(ctx, { date: m.after.date, venue: event.venue, startTime: m.after.startTime, endTime: m.after.endTime, exceptEventId: event._id })]);
   const bad = checkQuote({ client, eventName: event.name, eventDate: m.after.date, startTime: m.after.startTime, endTime: m.after.endTime, guests: m.after.guests, venue: event.venue, venueAddress: event.venueAddress, lines: m.after.lines, discountCents: m.after.discountCents }, { today: todayParis(), capacity: s.capacity, busy: { confirmed: busy.confirmed.map((e) => e.name), options: [] }, items }).find((c) => c.level === "bloque");
   if (bad) throw fail(`${bad.title}. ${bad.detail ?? "Complétez la modification avant de l'envoyer."}`);
-  return event;
+  await ctx.db.patch(m._id, { before, after, diffCents: m.diffCents });
+  return { event, m };
 }
 
 export const send = mutation({
@@ -96,19 +101,17 @@ export const send = mutation({
   handler: async (ctx, { id }): Promise<MailWay> => {
     const draft = await must(ctx, id, WHAT);
     if (draft.status !== "brouillon") throw fail("Cette modification est déjà partie.");
-    const event = await assertReady(ctx, draft);
-    const before = termsOf(event);
-    const m = { ...draft, before, diffCents: draft.after.totalCents - before.totalCents };
+    const { event, m } = await ready(ctx, draft);
     const at = Date.now();
     for (const o of await ofEvent(ctx, event._id)) if (o.status === "envoye") await ctx.db.patch(o._id, { status: "annule", decidedAt: at });
-    await ctx.db.patch(id, { status: "envoye", sentAt: at, before, diffCents: m.diffCents });
+    await ctx.db.patch(id, { status: "envoye", sentAt: at });
     const [quote, client, s] = await Promise.all([must(ctx, m.quoteId, "Ce devis"), event.clientId ? ctx.db.get(event.clientId) : null, settingsOf(ctx)]);
     if (canEmail(client)) {
       const { rows, other } = amendmentChanges(m);
-      const list = [...rows.map((r) => `- ${r.name} : ${r.kind === "ajoute" ? "ajouté, " : r.kind === "retire" ? "retiré, " : ""}${r.detail}`), ...other.map((o) => `- ${o.label} : ${o.before} devient ${o.after}`)].join("\n");
+      const list = [...rows.map((r) => `- ${r.name} : ${r.kind === "ajoute" ? "ajouté, " : r.kind === "retire" ? "retiré, " : ""}${r.detail}${r.includes ? `. ${includesText(r.includes)}` : ""}`), ...other.map((o) => `- ${o.label} : ${o.before} devient ${o.after}`)].join("\n");
       await queueEmail(ctx, {
         to: client.email, toName: client.name, kind: "modification", subject: `Une modification à accepter, ${event.name}`,
-        body: `Bonjour ${client.contactName ?? client.name},\n\n${m.note ?? "Voici la modification dont nous avons parlé. Le reste de votre devis ne change pas."}\n\n${list}\n\n${m.diffCents === 0 ? "Le prix ne change pas." : `Différence : ${formatCents(m.diffCents, { sign: true })}. Nouveau total : ${formatCents(m.after.totalCents)}.`}\n\nVotre devis signé reste valable tant que vous n'avez pas accepté.\n\nMerci,\n${s.ownerName}`,
+        body: `${greeting(client)},\n\n${m.note ?? "Voici la modification dont nous avons parlé. Le reste de votre devis ne change pas."}\n\n${list}\n\n${m.diffCents === 0 ? "Le prix ne change pas." : `Différence : ${formatCents(m.diffCents, { sign: true })}. Nouveau total : ${formatCents(m.after.totalCents)}.`}\n\nVotre devis signé reste valable tant que vous n'avez pas accepté.\n\nMerci,\n${s.ownerName}`,
         action: { label: "Voir et accepter", url: portalUrl(quote.token) }, quoteId: quote._id, eventId: event._id,
       });
     }
@@ -125,7 +128,7 @@ export const remind = mutation({
     const event = await must(ctx, m.eventId, "Cet événement");
     const [quote, client, s] = await Promise.all([must(ctx, m.quoteId, "Ce devis"), event.clientId ? ctx.db.get(event.clientId) : null, settingsOf(ctx)]);
     if (!canEmail(client)) throw fail("Ce client n'a pas d'adresse e-mail. Copiez le lien et envoyez-le vous-même.");
-    await queueEmail(ctx, { to: client.email, toName: client.name, kind: "relance", subject: `Rappel : une modification à accepter, ${event.name}`, body: `Bonjour ${client.contactName ?? client.name},\n\nLa modification ${m.number} pour ${event.name}, le ${longDay(event.date)}, attend votre accord. Sans réponse, votre devis signé reste inchangé.\n\nMerci,\n${s.ownerName}`, action: { label: "Voir et accepter", url: portalUrl(quote.token) }, quoteId: quote._id, eventId: event._id });
+    await queueEmail(ctx, { to: client.email, toName: client.name, kind: "relance", subject: `Rappel : une modification à accepter, ${event.name}`, body: `${greeting(client)},\n\nLa modification ${m.number} pour ${event.name}, le ${longDay(event.date)}, attend votre accord. Sans réponse, votre devis signé reste inchangé.\n\nMerci,\n${s.ownerName}`, action: { label: "Voir et accepter", url: portalUrl(quote.token) }, quoteId: quote._id, eventId: event._id });
     await log(ctx, { kind: "relance", text: `Relance de la modification ${m.number}`, by: "equipe", userId: ctx.user._id, eventId: event._id, clientId: event.clientId });
     return mailWay(client);
   },
@@ -136,11 +139,7 @@ export const signPaper = mutation({
   args: { id: v.id("amendments"), ...vPaper },
   handler: async (ctx, { id, ...a }): Promise<null> => {
     const m = await must(ctx, id, WHAT);
-    if (m.status === "brouillon") {
-      const event = await assertReady(ctx, m);
-      const before = termsOf(event);
-      await ctx.db.patch(id, { before, diffCents: m.after.totalCents - before.totalCents });
-    }
+    if (m.status === "brouillon") await ready(ctx, m);
     await acceptAmendment(ctx, id, await paperSignature(ctx, a, m.eventId), { by: "equipe", userId: ctx.user._id });
     return null;
   },

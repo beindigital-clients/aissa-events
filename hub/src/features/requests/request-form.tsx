@@ -68,7 +68,7 @@ export function RequestForm({ request, onClose, onCreated }: { request?: Doc<"re
       description={request ? undefined : "Un appel ou un message reçu ailleurs que sur le site"}
       footer={
         <>
-          <Button type="button" variant="ghost" onClick={onClose}>Revenir</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Revenir</Button>
           <ActionButton type="submit" form={`${p}-form`} pending={pending}>{request ? "Enregistrer" : "Enregistrer la demande"}</ActionButton>
         </>
       }

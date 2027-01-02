@@ -76,11 +76,11 @@ describe("états des lieux et caution", () => {
   it("la retenue doit être motivée, plafonnée, et entre dans le bilan", async () => {
     const { t, me } = await hub();
     const { _id: id } = await find(t, "Idriss");
-    const before = (await me.query(api.dossier.get, { id }))!.bilan.realMarginCents;
+    const before = (await me.query(api.dossier.get, { id }))!.bilan!.realMarginCents;
     await expect(me.mutation(api.dossier.returnCaution, { id, keptCents: 4_500, on: today() })).rejects.toThrow("Expliquez");
     await expect(me.mutation(api.dossier.returnCaution, { id, keptCents: 60_000, reason: "x", on: today() })).rejects.toThrow("plus que la caution");
     await me.mutation(api.dossier.returnCaution, { id, keptCents: 4_500, reason: "Chaise cassée", on: today() });
-    expect((await me.query(api.dossier.get, { id }))!.bilan.realMarginCents).toBe(before + 4_500);
+    expect((await me.query(api.dossier.get, { id }))!.bilan!.realMarginCents).toBe(before + 4_500);
     await me.mutation(api.dossier.reopenCaution, { id });
     expect((await me.query(api.dossier.get, { id }))!.event.caution).toMatchObject({ status: "recue", keptCents: 0 });
   });

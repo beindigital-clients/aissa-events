@@ -70,18 +70,18 @@ function Waiting({ d, sent }: { d: Data; sent: NonNullable<Data["sent"]> }) {
         <p className="text-muted-foreground">{sent.sentAt ? `Envoyée ${momentLabel(sent.sentAt).toLowerCase()}. ` : ""}Le client accepte ou refuse depuis son espace.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {d.mail === "sans_adresse" ? <CopyButton variant="default" text={d.link} label="Copier le lien du client" done="Lien copié." /> : <ActionButton icon={BellIcon} pending={remind.pending} onClick={() => void remind.run({ id: sent._id }, d.mail === "email" ? "Relance envoyée." : "Relance prête à copier, en haut de cette page.")}>Relancer</ActionButton>}
-          <Button variant="outline" onClick={() => setPaper(true)}><PenLineIcon data-icon="inline-start" />Accord donné sur papier</Button>
+          <Button variant="outline" onClick={() => setPaper(true)}><PenLineIcon data-icon="inline-start" />Le client a donné son accord</Button>
           <ActionButton variant="outline" icon={PencilIcon} pending={cancel.pending} onClick={() => void cancel.run({ id: sent._id, redo: true }, "Modification reprise : le client ne peut plus accepter l'ancienne.")}>Corriger</ActionButton>
-          <Button variant="ghost" onClick={() => setAsking(true)}><UndoIcon data-icon="inline-start" />Retirer la proposition</Button>
+          <Button variant="ghost" onClick={() => setAsking(true)}><UndoIcon data-icon="inline-start" />Retirer la modification</Button>
         </div>
       </Section>
       <Past d={d} />
-      <PaperForm key={String(paper)} open={paper} onClose={() => setPaper(false)} client={d.client} title="Accord sur papier" text="Le solde et les commandes s'ajustent dès l'enregistrement." submit="Enregistrer l'accord" onSign={async (a) => {
+      <PaperForm key={String(paper)} open={paper} onClose={() => setPaper(false)} client={d.client} title="Accord du client" text="Le solde et les commandes s'ajustent dès l'enregistrement." submit="Enregistrer l'accord" onSign={async (a) => {
         const ok = (await sign.run({ id: sent._id, ...a }, "Modification acceptée : solde et commandes ajustés.")) !== undefined;
         if (ok) router.push(`/evenements/${d.event._id}`);
         return ok;
       }} />
-      <Confirm open={asking} onOpenChange={setAsking} title="Retirer cette proposition ?" text="Le client ne pourra plus l'accepter. Le devis signé ne change pas." confirm="Retirer" onConfirm={() => void cancel.run({ id: sent._id }, "Proposition retirée.")} />
+      <Confirm open={asking} onOpenChange={setAsking} title="Retirer cette modification ?" text="Le client ne pourra plus l'accepter. Le devis signé ne change pas." confirm="Retirer" onConfirm={() => void cancel.run({ id: sent._id }, "Modification retirée.")} />
     </Page>
   );
 }
@@ -186,7 +186,7 @@ function Editor({ d, setup }: { d: Data; setup: FunctionReturnType<typeof api.qu
             <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="Autres actions"><EllipsisIcon /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuGroup>
-                <DropdownMenuItem className="min-h-10" onSelect={() => void open("papier")}><PenLineIcon />Accord donné sur papier</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-10" onSelect={() => void open("papier")}><PenLineIcon />Le client a donné son accord</DropdownMenuItem>
                 <DropdownMenuItem className="min-h-10" variant="destructive" onSelect={() => (id || auto.dirty ? setWindow("abandonner") : void leave())}><Trash2Icon />Abandonner la modification</DropdownMenuItem>
               </DropdownMenuGroup>
             </DropdownMenuContent>
@@ -236,7 +236,7 @@ function Editor({ d, setup }: { d: Data; setup: FunctionReturnType<typeof api.qu
       >
         <ul className="flex list-disc flex-col gap-1.5 pl-5">{isDay(after.date) && after.date !== now.date ? <li>La date du {longDay(now.date)} reste réservée jusqu&apos;à l&apos;accord. La nouvelle n&apos;est pas bloquée avant.</li> : null}<li>Rien ne change dans le dossier tant que le client n&apos;a pas accepté.</li></ul>
       </Confirm>
-      <PaperForm key={String(window_ === "papier")} open={window_ === "papier"} onClose={() => setWindow(null)} client={d.client} title="Accord sur papier" text="Le solde et les commandes s'ajustent dès l'enregistrement." submit="Enregistrer l'accord" onSign={async (a) => {
+      <PaperForm key={String(window_ === "papier")} open={window_ === "papier"} onClose={() => setWindow(null)} client={d.client} title="Accord du client" text="Le solde et les commandes s'ajustent dès l'enregistrement." submit="Enregistrer l'accord" onSign={async (a) => {
         const ok = !!id && (await sign.run({ id, ...a }, "Modification acceptée : solde et commandes ajustés.")) !== undefined;
         if (ok) router.push(`/evenements/${d.event._id}`);
         return ok;

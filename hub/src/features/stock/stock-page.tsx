@@ -92,7 +92,7 @@ export function StockPage() {
         <Section><EmptyState icon={PackageIcon} title="Aucun matériel enregistré" text="Ajoutez vos chaises, vos tables, votre vaisselle. Le hub vérifiera que vous en avez assez pour chaque événement." /></Section>
       ) : (
         <>
-          <SearchField value={term} onChange={setTerm} placeholder="Chercher un article" />
+          <SearchField value={term} onChange={setTerm} placeholder="Chercher un article" className="sm:ml-auto" />
           {rows.length ? <Inventory rows={rows} days={days} onOpen={(id) => at.set({ fiche: id })} /> : <Section><EmptyState icon={SearchXIcon} title={term ? "Aucun article ne correspond" : "Tous vos articles sont archivés"} action={term ? <Button variant="outline" onClick={() => setTerm("")}>Tout afficher</Button> : undefined} /></Section>}
           {d.days.length > MAX_DAYS ? <p className="text-muted-foreground">Le tableau montre les {MAX_DAYS} prochaines dates. Ouvrez un article pour voir les suivantes.</p> : null}
           {old.length ? (

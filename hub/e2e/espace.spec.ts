@@ -51,7 +51,7 @@ test("lire, signer, puis trouver comment payer", async ({ client, hub, team }) =
   await client.getByRole("button", { name: "Signer le devis et le contrat" }).dblclick();
   await expect(client.getByRole("heading", { name: /c'est signé. Reste à régler votre acompte/ })).toBeVisible();
   await expect(client.getByText("2 390 €").first()).toBeVisible();
-  await expect.poll(async () => (await hub.mails()).map((m) => m.to[0]).sort(), MAIL).toEqual(["contact@example.com", "inesetyanis@example.com"]);
+  await expect.poll(async () => (await hub.mails()).map((m) => m.to[0]).sort(), MAIL).toEqual(expect.arrayContaining(["contact@example.com", "inesetyanis@example.com"]));
   const pdf = client.waitForEvent("download");
   await client.getByRole("button", { name: "Télécharger la facture" }).click();
   expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);

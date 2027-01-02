@@ -2,6 +2,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { costsOf, stockNeeds, type CatalogLike } from "../../shared/catalog";
+import { owedOf } from "../../shared/finances";
 import { ROOMS } from "../../shared/labels";
 import { daysBetween, longDay, shortDay, type Day } from "../../shared/dates";
 import { formatCents, toHt } from "../../shared/money";
@@ -68,8 +69,10 @@ export function bilanOf(d: Pick<Dossier, "event" | "quote" | "orders" | "expense
   for (const vendorId of new Set<string>([...planned.vendors.map((v) => v.vendorId as string), ...orders.map((o) => o.vendorId as string)])) {
     const mine = orders.filter((o) => o.vendorId === vendorId);
     const plan = planned.vendors.find((v) => v.vendorId === vendorId)?.cents ?? 0;
-    const known = mine.length > 0 && mine.every((o) => o.status === "facture" || o.status === "payee");
-    rows.push({ key: vendorId, kind: "prestataire", vendorId, plannedCents: plan, realCents: mine.length ? mine.reduce((a, o) => a + orderReal(o), 0) : plan, known });
+    // toutes ses commandes annulées : ce prestataire ne coûtera rien, aucune facture n'est attendue
+    const dropped = !mine.length && d.orders.some((o) => o.vendorId === vendorId);
+    const known = dropped || (mine.length > 0 && mine.every((o) => o.status === "facture" || o.status === "payee"));
+    rows.push({ key: vendorId, kind: "prestataire", vendorId, plannedCents: plan, realCents: mine.length || dropped ? mine.reduce((a, o) => a + orderReal(o), 0) : plan, known });
   }
   if (planned.internalCents > 0) rows.push({ key: "interne", kind: "interne", plannedCents: planned.internalCents, realCents: planned.internalCents, known: true });
   for (const e of d.expenses) rows.push({ key: e._id, kind: "depense", expenseId: e._id, label: e.label, plannedCents: 0, realCents: e.cents, known: true });
@@ -106,12 +109,13 @@ export type NextAction = {
 /** Ce qui reste à faire pour un événement, du plus urgent au moins pressé. */
 export function nextActions(d: Dossier, today: Day): NextAction[] {
   const { event: e } = d;
-  if (e.kind !== "evenement" || e.status === "annule") return [];
+  if (e.kind !== "evenement") return [];
   const who = d.client?.name ?? "Le client";
   const out: NextAction[] = [];
   const left = daysBetween(today, e.date);
   const atHome = e.venue === "espace";
-  const late = (i: Doc<"invoices">) => i.status === "emise" && i.kind !== "avoir" && i.dueOn < today;
+  const owed = (i: Doc<"invoices">) => owedOf(i, d.invoices);
+  const late = (i: Doc<"invoices">) => i.dueOn < today && owed(i) > 0;
   const kindName = { acompte: "Acompte", solde: "Solde", complement: "Complément", avoir: "Avoir" };
 
   if (e.status === "option") {
@@ -121,12 +125,17 @@ export function nextActions(d: Dossier, today: Day): NextAction[] {
     }
     return out;
   }
-  for (const i of d.invoices.filter(late)) out.push({ kind: "facture", title: `${kindName[i.kind]} en retard`, detail: `${formatCents(i.amountCents)}, attendu le ${longDay(i.dueOn, false)}`, button: "Relancer", rank: 0, invoiceId: i._id });
+  for (const i of d.invoices.filter(late)) out.push({ kind: "facture", title: `${kindName[i.kind]} en retard`, detail: `${formatCents(owed(i))}, attendu le ${longDay(i.dueOn, false)}`, button: "Relancer", rank: 0, invoiceId: i._id });
 
+  if (e.status === "annule") {
+    if (e.caution.status === "recue") out.push({ kind: "caution_rendre", title: "Rendre la caution", detail: `${formatCents(e.caution.cents)}, l'événement est annulé`, button: "Rendre", rank: 1 });
+    return out;
+  }
   if (e.status === "termine") {
     if (atHome) {
       const exit = inventoryOf(d, "sortie");
-      if (!exit?.signature) out.push({ kind: "etat_sortie", title: "Terminer l'état des lieux de sortie", detail: exit ? `${exit.rooms.length} pièces vérifiées sur ${ROOMS.length}` : `${ROOMS.length} pièces à vérifier`, button: "Terminer", rank: 1 });
+      if (exit && !exit.signature && exit.rooms.length >= ROOMS.length) out.push({ kind: "etat_sortie", title: "Faire signer l'état des lieux de sortie", detail: `Les ${ROOMS.length} pièces sont vérifiées`, button: "Faire signer", rank: 1 });
+      else if (!exit?.signature) out.push({ kind: "etat_sortie", title: "Terminer l'état des lieux de sortie", detail: exit ? `${exit.rooms.length} pièces vérifiées sur ${ROOMS.length}` : `${ROOMS.length} pièces à vérifier`, button: "Terminer", rank: 1 });
       else if (e.caution.status === "recue") out.push({ kind: "caution_rendre", title: "Rendre la caution", detail: `${formatCents(e.caution.cents - suggestedKeep(d))} à rendre sur ${formatCents(e.caution.cents)}`, button: "Rendre", rank: 1 });
     }
     if (!e.review) out.push({ kind: "bilan", title: "Faire le bilan", detail: "Comparer la marge prévue et la marge réelle", button: "Comparer", rank: 5 });
@@ -136,7 +145,7 @@ export function nextActions(d: Dossier, today: Day): NextAction[] {
   const pending = d.amendments.find((a) => a.status === "envoye");
   if (pending) out.push({ kind: "modification", title: `${who} doit accepter la modification`, detail: `${formatCents(pending.diffCents, { sign: true })}, modification ${pending.number}`, button: "Voir", rank: 3, amendmentId: pending._id });
   if (e.choices.guests !== undefined && e.choices.guests !== e.guests && !pending) out.push({ kind: "invites", title: `${who} annonce ${e.choices.guests} invités au lieu de ${e.guests}`, detail: "Le devis et les commandes sont à ajuster", button: "Préparer la modification", rank: 1 });
-  for (const i of d.invoices.filter((x) => x.kind === "acompte" && x.status === "emise" && !late(x))) out.push({ kind: "facture", title: "Acompte à recevoir", detail: `${formatCents(i.amountCents)}, à régler avant le ${longDay(i.dueOn, false)}`, button: "Marquer payé", rank: 3, invoiceId: i._id });
+  for (const i of d.invoices.filter((x) => x.kind === "acompte" && owed(x) > 0 && !late(x))) out.push({ kind: "facture", title: "Acompte à recevoir", detail: `${formatCents(owed(i))}, à régler avant le ${longDay(i.dueOn, false)}`, button: "Marquer payé", rank: 3, invoiceId: i._id });
   if (atHome) {
     if (e.insurance.status === "deposee") out.push({ kind: "assurance_verifier", title: "Vérifier l'attestation d'assurance", detail: `Déposée par ${who}`, button: "Vérifier", rank: 2 });
     if (e.insurance.status === "attendue" && left <= 45) out.push({ kind: "assurance_demander", title: "Demander l'attestation d'assurance", detail: "Nécessaire avant la remise des clés", button: "Demander", rank: left <= 14 ? 1 : 4 });
@@ -148,6 +157,9 @@ export function nextActions(d: Dossier, today: Day): NextAction[] {
   if (due) out.push({ kind: "tache", title: due.label, detail: due.dueOn < today ? `Prévu le ${shortDay(due.dueOn, today)}` : "À faire aujourd'hui", button: "Ouvrir", rank: 2, taskId: due._id });
   return out.sort((a, b) => a.rank - b.rank);
 }
+
+/** Les mêmes, pour cette personne : le bilan revient à l'administration. */
+export const actionsFor = (user: Pick<Doc<"users">, "role">, d: Dossier, today: Day): NextAction[] => nextActions(d, today).filter((a) => user.role === "admin" || a.kind !== "bilan");
 
 // ------------------------------------------------------------------------------------------------ matériel
 

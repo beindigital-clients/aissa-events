@@ -5,7 +5,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { unitCost, type CatalogLike } from "../shared/catalog";
 import { CATEGORIES } from "../shared/labels";
 import { rate, toHt, type Vat } from "../shared/money";
-import { fail, mutation, query } from "./lib/functions";
+import { fail, mutation, query, requireAdmin, type UserMutationCtx, type UserQueryCtx } from "./lib/functions";
 import { catalogMap, clean, log, money, must, optional, todayParis } from "./model/core";
 import { CATALOGUE_2026 } from "./model/catalogue2026";
 import { settingsOf } from "./model/settings";
@@ -18,9 +18,9 @@ export interface CatalogRow extends Doc<"catalogItems"> {
   unitCostCents: number;
   /** Un coût manque, ici ou dans un élément du pack : la marge affichée serait fausse. */
   costMissing: boolean;
-  /** Marge d'une unité, hors taxes, et sa part du prix hors taxes. */
-  marginCents: number;
-  marginPct: number;
+  /** Marge d'une unité, hors taxes, et sa part du prix hors taxes. Absentes pour l'équipe. */
+  marginCents: number | null;
+  marginPct: number | null;
   vendorName?: string;
   stock?: { name: string; available: number; place?: string; toCount: boolean };
   /** Composition lisible d'un pack. */
@@ -38,7 +38,8 @@ export const vatOfSettings = async (ctx: QueryCtx): Promise<Vat> => {
   return { mode: s.vatMode, rateBp: s.vatRateBp };
 };
 
-export async function catalogRows(ctx: QueryCtx): Promise<CatalogRow[]> {
+export async function catalogRows(ctx: UserQueryCtx): Promise<CatalogRow[]> {
+  const admin = ctx.user.role === "admin";
   const [items, vendors, stock, vat] = await Promise.all([catalogMap(ctx), ctx.db.query("vendors").collect(), ctx.db.query("stockItems").collect(), vatOfSettings(ctx)]);
   const rank = (c: string) => (CATEGORIES as readonly string[]).indexOf(c) + 1 || 99;
   return [...items.values()]
@@ -47,7 +48,7 @@ export async function catalogRows(ctx: QueryCtx): Promise<CatalogRow[]> {
       const ht = toHt(i.priceCents, vat);
       const s = i.stockItemId ? stock.find((x) => x._id === i.stockItemId) : undefined;
       return {
-        ...i, unitCostCents, costMissing: missing(i._id, items), marginCents: ht - unitCostCents, marginPct: rate(ht - unitCostCents, ht),
+        ...i, unitCostCents, costMissing: missing(i._id, items), marginCents: admin ? ht - unitCostCents : null, marginPct: admin ? rate(ht - unitCostCents, ht) : null,
         vendorName: i.vendorId ? vendors.find((x) => x._id === i.vendorId)?.name : undefined,
         stock: s ? { name: s.name, available: s.owned - s.broken, place: s.place, toCount: !!s.toCount } : undefined,
         parts: (i.components ?? []).flatMap((c) => {
@@ -110,7 +111,8 @@ const fields = {
   internal: v.optional(v.boolean()),
 };
 
-async function checked(ctx: MutationCtx, a: ObjectType<typeof fields>, id?: Id<"catalogItems">) {
+async function checked(ctx: UserMutationCtx, a: ObjectType<typeof fields>, old?: Doc<"catalogItems">) {
+  const id = old?._id;
   const name = clean(a.name, 120);
   if (!name) throw fail("Donnez un nom à cette prestation.");
   if (!(CATEGORIES as readonly string[]).includes(a.category)) throw fail("Choisissez une catégorie.");
@@ -137,8 +139,13 @@ async function checked(ctx: MutationCtx, a: ObjectType<typeof fields>, id?: Id<"
   let stockItemId = a.source === "stock" ? a.stockItemId : undefined;
   if (stockItemId) await must(ctx, stockItemId, "Ce matériel");
   else if (a.source === "stock" && a.newStock) stockItemId = await ctx.db.insert("stockItems", { name, category: a.category, owned: 0, broken: 0, toCount: true });
+  // l'équipe change tout sauf le coût : il reste celui d'avant, ou à renseigner par l'administration
+  const known = old && !old.costPending && !old.components?.length ? old.costCents : undefined;
+  const admin = ctx.user.role === "admin";
+  if (!admin && a.costCents !== undefined && a.costCents !== known) throw fail("Seule la personne qui administre le hub peut changer un coût.");
+  const cost = admin ? a.costCents : known;
   return {
-    ...base, source: a.source, components: undefined, costCents: a.costCents === undefined ? 0 : money(a.costCents, "Le coût"), costPending: a.costCents === undefined ? true : undefined,
+    ...base, source: a.source, components: undefined, costCents: cost === undefined ? 0 : money(cost, "Le coût"), costPending: cost === undefined ? true : undefined,
     vendorId: a.source === "prestataire" ? a.vendorId : undefined, stockItemId,
   };
 }
@@ -150,8 +157,7 @@ export const create = mutation({ args: fields, handler: async (ctx, a) => ctx.db
 export const update = mutation({
   args: { id: v.id("catalogItems"), ...fields },
   handler: async (ctx, { id, ...a }) => {
-    await must(ctx, id, "Cette prestation");
-    await ctx.db.patch(id, await checked(ctx, a, id));
+    await ctx.db.patch(id, await checked(ctx, a, await must(ctx, id, "Cette prestation")));
     return id;
   },
 });
@@ -160,6 +166,7 @@ export const update = mutation({
 export const setCosts = mutation({
   args: { rows: v.array(v.object({ id: v.id("catalogItems"), costCents: v.number() })) },
   handler: async (ctx, { rows }) => {
+    requireAdmin(ctx.user);
     for (const r of rows) {
       const i = await must(ctx, r.id, "Cette prestation");
       if (i.components?.length) throw fail(`« ${i.name} » est un pack : son coût vient de ses éléments.`);

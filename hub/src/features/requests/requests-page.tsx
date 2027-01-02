@@ -52,7 +52,8 @@ export function RequestsPage() {
     if (selected && !(current && inFilter(current, f))) open(null, true);
   };
   return (
-    <div className="grid flex-1 grid-cols-[minmax(0,1fr)] bg-card lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+    <div className="relative grid flex-1 grid-cols-[minmax(0,1fr)] bg-card lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      {selected ? <h1 className="sr-only lg:hidden">Demandes</h1> : null}
       <section aria-label="Liste des demandes" className={cn("flex flex-col border-r lg:sticky lg:top-16 lg:h-[calc(100svh-4rem)] lg:overflow-y-auto", selected && "max-lg:hidden")}>
         <div className="flex flex-col gap-4 px-5 pt-6 pb-4">
           <div className="flex items-center justify-between gap-2">
@@ -92,7 +93,7 @@ export function RequestsPage() {
         )}
       </section>
       <section aria-label="Demande ouverte" className={cn("flex min-w-0 flex-col bg-background", !selected && "max-lg:hidden")}>
-        {selected ? <RequestView key={selected} id={selected} onBack={() => open(null)} /> : rows && !first ? <EmptyState icon={InboxIcon} title="Aucune demande ouverte" text="Choisissez une demande dans la liste." /> : null}
+        {selected ? <RequestView key={selected} id={selected} onBack={() => open(null)} /> : rows && !first ? <EmptyState icon={InboxIcon} title="Aucune demande ouverte" text={rows.length ? "Choisissez une demande dans la liste." : "Une demande s'affiche ici en entier, avec la date, vos réponses prêtes et le bouton pour préparer le devis."} /> : null}
       </section>
       {creating ? <RequestForm onClose={() => router.replace("/demandes")} onCreated={(id) => open(id, true)} /> : null}
     </div>

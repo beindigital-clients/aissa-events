@@ -58,7 +58,7 @@ export function FormPanel({ open, onClose, onSubmit, title, description, submit,
   const leave = () => (touched ? setAsking(true) : onClose());
   return (
     <>
-      <Panel open={open} onClose={leave} title={title} description={description} wide={wide} footer={<>{aside}<Button type="button" variant="outline" onClick={leave}>Annuler</Button><ActionButton type="submit" form={id} pending={pending}>{submit}</ActionButton></>}>
+      <Panel open={open} onClose={leave} title={title} description={description} wide={wide} footer={<>{aside}<Button type="button" variant="outline" onClick={leave}>Revenir</Button><ActionButton type="submit" form={id} pending={pending}>{submit}</ActionButton></>}>
         <form
           id={id}
           noValidate

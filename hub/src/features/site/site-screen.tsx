@@ -36,9 +36,11 @@ function Frame({ children }: { children: ReactNode }) {
   const close = () => at.set({ vue: null }, "replace");
   return (
     <>
-      <div className="mx-auto grid w-full max-w-7xl lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className="hidden border-r py-8 pr-4 pl-4 lg:block"><div className="sticky top-20 max-h-[calc(100svh-6rem)] overflow-y-auto"><PageList /></div></aside>
-        <div className="min-w-0">{children}</div>
+      <div className="@container">
+        <div className="mx-auto grid w-full max-w-7xl @3xl:min-h-[calc(100svh-4rem)] @3xl:grid-cols-[17rem_minmax(0,1fr)]">
+          <aside className="hidden border-r py-8 pr-4 pl-4 @3xl:block"><div className="sticky top-20 max-h-[calc(100svh-6rem)] overflow-y-auto"><PageList /></div></aside>
+          <div className="min-w-0">{children}</div>
+        </div>
       </div>
       {view === "modifications" ? <ReviewPanel onClose={close} /> : view === "historique" ? <HistoryPanel onClose={close} /> : null}
     </>
@@ -106,8 +108,8 @@ function PageList({ roomy }: { roomy?: boolean }) {
 export function SiteHome() {
   return (
     <>
-      <Page className="lg:hidden"><PageHeader title="Mon site" description="Choisissez ce que vous voulez modifier." /><PublishBar /><PageList roomy /></Page>
-      <div className="hidden lg:block"><PageView page={PAGES[0]} /></div>
+      <Page className="@3xl:hidden"><PageHeader title="Mon site" description="Choisissez ce que vous voulez modifier." /><PublishBar /><PageList roomy /></Page>
+      <div className="hidden @3xl:block"><PageView page={PAGES[0]} /></div>
     </>
   );
 }
@@ -130,7 +132,7 @@ function PageView({ page }: { page: SitePage }) {
   const url = site.url ? `${site.url}${page.url}` : null;
   return (
     <Page className="gap-5">
-      <Button variant="ghost" asChild className="-mb-2 -ml-3 self-start lg:hidden"><Link href="/site"><ArrowLeftIcon data-icon="inline-start" />Toutes les pages</Link></Button>
+      <Button variant="ghost" asChild className="-mb-2 -ml-3 self-start @3xl:hidden"><Link href="/site"><ArrowLeftIcon data-icon="inline-start" />Toutes les pages</Link></Button>
       <PageHeader
         title={page.name} description={page.summary}
         actions={<>{url ? <Button variant="outline" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" />Voir sur le site</a></Button> : null}{c ? <Button onClick={() => at.set({ nouveau: "1" })}><PlusIcon data-icon="inline-start" />{c.add}</Button> : null}</>}
@@ -166,10 +168,12 @@ function PartCard({ page, part, onEdit }: { page: SitePage; part: Part; onEdit: 
       <div className={cn("flex flex-col gap-5 sm:flex-row", hidden && "opacity-60")}>
         {photo ? <SitePhoto photo={photo.value as Photo} className="w-40 shrink-0 self-start" /> : null}
         {rows.length ? (
-          <dl className="flex min-w-0 flex-1 flex-col gap-3">
-            {shown.map(({ f, value }) => <div key={f.path}><dt className="text-xs text-muted-foreground">{f.label}</dt><dd className="wrap-break-word"><Value field={f} value={value} brief /></dd></div>)}
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <dl className="flex flex-col gap-3">
+              {shown.map(({ f, value }) => <div key={f.path}><dt className="text-xs text-muted-foreground">{f.label}</dt><dd className="wrap-break-word"><Value field={f} value={value} brief /></dd></div>)}
+            </dl>
             {rest > 0 ? <p className="text-muted-foreground">et {rest} {rest > 1 ? "autres éléments" : "autre élément"}</p> : null}
-          </dl>
+          </div>
         ) : <p className="text-muted-foreground">Rien n&apos;est écrit ici pour le moment.</p>}
       </div>
       {part.more ? <Button variant="link" asChild className="mt-3 h-10 px-0"><Link href={`/site/${part.more.page}`}>{part.more.label}<ChevronRightIcon data-icon="inline-end" /></Link></Button> : null}

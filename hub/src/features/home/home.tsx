@@ -29,7 +29,7 @@ export function Home() {
     );
   }
   const urgent = d.todos.length;
-  const line = d.guide && !urgent ? "Votre hub est prêt à être réglé." : urgent ? (urgent > 1 ? `${urgent} points demandent votre attention.` : "Un point demande votre attention.") : "Rien en attente.";
+  const line = d.guide && !urgent ? "Encore quelques réglages, et votre hub sera prêt." : urgent ? (urgent > 1 ? `${urgent} points demandent votre attention.` : "Un point demande votre attention.") : "Rien en attente.";
   return (
     <Page>
       <PageHeader title={`Bonjour ${d.name}`} description={`${capital(longDay(day))}. ${line}`} />
@@ -50,12 +50,15 @@ export function Home() {
 
 function Figures({ s, day }: { s: HomeData["stats"]; day: string }) {
   const month = monthName(monthOf(day)).split(" ")[0];
+  const f = s.finances;
   const items: StatItem[] = [
     { label: "Demandes à traiter", value: s.fresh, note: s.oldest ? `La plus ancienne : ${relativeDay(dayInParis(s.oldest), day)}` : "Tout est répondu", href: "/demandes" },
     { label: "Devis en attente", value: formatCents(s.quotesCents), note: s.quotes ? `${s.quotes} à signer` : "Aucun devis à signer", href: "/devis" },
-    { label: `Encaissé en ${month}`, value: formatCents(s.receivedCents), note: "TTC", href: "/finances?detail=encaisse", tone: s.receivedCents > 0 ? "success" : "default" },
-    { label: "À encaisser", value: formatCents(s.toReceiveCents), note: s.lateCents ? `${formatCents(s.lateCents)} en retard` : "Aucun retard", href: "/finances?detail=encaisser", tone: s.lateCents ? "danger" : "default" },
-    { label: `Marge prévue en ${month}`, value: formatCents(Math.round(s.marginCents / 100) * 100), note: s.events ? `${rate(s.marginCents, s.salesHtCents)} % des ventes HT` : "Aucun événement ce mois-ci", href: "/finances#marge" },
+    ...(f ? [
+    { label: `Encaissé en ${month}`, value: formatCents(f.receivedCents), note: "TTC", href: "/finances?detail=encaisse", tone: f.receivedCents > 0 ? "success" as const : "default" as const },
+    { label: "À encaisser", value: formatCents(f.toReceiveCents), note: f.lateCents ? `${formatCents(f.lateCents)} en retard` : "Aucun retard", href: "/finances?detail=encaisser", tone: f.lateCents ? "danger" as const : "default" as const },
+    { label: `Marge prévue en ${month}`, value: formatCents(Math.round(f.marginCents / 100) * 100), note: f.events ? `${rate(f.marginCents, f.salesHtCents)} % des ventes HT` : "Aucun événement ce mois-ci", href: "/finances#marge" },
+    ] : []),
   ];
   return <Stats items={items} />;
 }

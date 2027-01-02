@@ -58,7 +58,7 @@ export function Section({ title, description, action, children, flush, className
             <h2 id={id} className="text-base font-semibold">{title}</h2>
             {description ? <p className="text-muted-foreground">{description}</p> : null}
           </div>
-          {action}
+          {action ? <div className="flex flex-wrap items-center gap-2 has-[>[data-variant=ghost]:only-child]:-mr-3">{action}</div> : null}
         </div>
       ) : null}
       <div className={flush ? undefined : "p-5"}>{children}</div>
@@ -86,15 +86,14 @@ export function Stats({ items }: { items: StatItem[] }) {
       {items.map((s) => {
         const body = (
           <>
-            <dt className="text-muted-foreground">{s.label}</dt>
+            <dt className="text-muted-foreground">{s.href ? <Link href={s.href} className="outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset">{s.label}</Link> : s.label}</dt>
             <dd className={cn("tnum text-2xl font-semibold tracking-tight", s.tone === "success" && "text-tone-green", s.tone === "danger" && "text-tone-copper")}>{s.value}</dd>
             {s.note ? <dd className="text-xs text-muted-foreground">{s.note}</dd> : null}
           </>
         );
-        return s.href ? (
-          <Link key={s.label} href={s.href} className="flex flex-col gap-1 bg-card px-5 py-4 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">{body}</Link>
-        ) : (
-          <div key={s.label} className="flex flex-col gap-1 bg-card px-5 py-4">{body}</div>
+        // le lien vit dans l'intitulé et s'étend à toute la case : une liste de définitions n'accepte que des `div`
+        return (
+          <div key={s.label} className={cn("relative flex flex-col gap-1 bg-card px-5 py-4", s.href && "transition-colors has-[a:hover]:bg-muted")}>{body}</div>
         );
       })}
     </dl>
@@ -148,7 +147,7 @@ export const Rows = ({ n = 5, className }: { n?: number; className?: string }) =
 /** Recherche dans une liste. Le filtre ignore accents et majuscules : voir `matches`. */
 export function SearchField({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string }) {
   return (
-    <InputGroup className={cn("w-full sm:w-72", className)}>
+    <InputGroup className={cn("w-full bg-card sm:w-72", className)}>
       <InputGroupAddon><SearchIcon /></InputGroupAddon>
       <InputGroupInput type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
     </InputGroup>
@@ -163,7 +162,7 @@ export const matches = (term: string, ...fields: (string | undefined | null)[]):
 /** Choix entre 2 et 7 vues ou filtres. Une option reste toujours active. */
 export function Choice<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number }[]; label: string; className?: string }) {
   return (
-    <ToggleGroup type="single" variant="outline" spacing={0} value={value} onValueChange={(v) => v && onChange(v as T)} aria-label={label} className={cn("max-w-full flex-wrap bg-card", className)}>
+    <ToggleGroup type="single" variant="outline" spacing={0} value={value} onValueChange={(v) => v && onChange(v as T)} aria-label={label} className={cn("max-w-full flex-wrap bg-card *:grow", className)}>
       {options.map((o) => (
         <ToggleGroupItem key={o.value} value={o.value} className="px-3.5! data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
           {o.label}
@@ -288,11 +287,20 @@ export function FileButton({ onFile, accept = "image/*,application/pdf", childre
 /** Cliquer « Annuler » dans le message du bas ne ferme pas le panneau ouvert. */
 const keepForToast = (e: Event) => (e.target as Element | null)?.closest?.("[data-sonner-toaster]") && e.preventDefault();
 
+/** À l'ouverture, le premier champ du formulaire attend la saisie. Sans formulaire, ou au doigt (le clavier cacherait l'écran), le panneau lui-même. */
+const focusFirst = (e: Event) => {
+  const box = e.currentTarget as HTMLElement | null;
+  if (!box) return;
+  e.preventDefault();
+  const field = window.matchMedia("(pointer: coarse)").matches ? null : box.querySelector<HTMLElement>("form input:not([type=file], [type=hidden], [type=search], [tabindex='-1'], :disabled), form textarea:not(:disabled)");
+  (field ?? box).focus({ preventScroll: true });
+};
+
 /** Panneau latéral : détail ou formulaire, sans quitter la page. `footer` porte l'action principale, à droite. */
 export function Panel({ open, onClose, title, description, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className={wide ? "data-[side=right]:sm:max-w-3xl" : undefined} onInteractOutside={keepForToast} {...(description ? {} : { "aria-describedby": undefined })}>
+      <SheetContent className={wide ? "data-[side=right]:sm:max-w-3xl" : undefined} onOpenAutoFocus={focusFirst} onInteractOutside={keepForToast} {...(description ? {} : { "aria-describedby": undefined })}>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}

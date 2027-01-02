@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { BanIcon, CheckIcon, ExternalLinkIcon, LinkIcon, MoreHorizontalIcon, PencilIcon, TriangleAlertIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { cn } from "@/lib/utils";
 import { capital, dayInParis, frenchTime, longDay } from "@shared/dates";
 import { EVENT_STATUS } from "@shared/labels";
+import { photoOf } from "@/features/portal/photos";
 import { ContactButtons } from "../contact";
 import { countdown } from "../planning";
 import { useDossier } from "./shared";
@@ -27,14 +29,18 @@ export function Header({ brief }: { brief: boolean }) {
   // un brouillon n'a pas encore d'espace client
   const portal = quote && quote.status !== "brouillon" ? quote.portal : null;
   const canCancel = admin && (e.status === "confirme" || e.status === "option");
+  const photo = photoOf(e.type);
   const toWarn = closed ? d.orders.filter((o) => o.status === "annulee" && o.changed) : [];
   return (
     <header className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
-        <div className="flex min-w-0 flex-1 basis-80 flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2"><Badge variant="accent">{e.type}</Badge><StatusBadge {...EVENT_STATUS[e.status]} /></div>
-          <h1 className="font-serif text-3xl leading-tight font-normal tracking-tight text-balance break-words">{e.name}</h1>
-          <p className="text-muted-foreground">{capital(longDay(e.date))}, <span className="whitespace-nowrap">{hours}</span><br />{e.guests} invités, {place}</p>
+        <div className="flex min-w-0 flex-1 basis-80 items-start gap-5">
+          <span className="relative hidden h-32 w-44 shrink-0 overflow-hidden rounded-xl xl:block"><Image src={photo.src} alt="" fill sizes="12rem" loading="eager" className="object-cover" style={{ objectPosition: photo.position }} /></span>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2"><Badge variant="accent">{e.type}</Badge><StatusBadge {...EVENT_STATUS[e.status]} /></div>
+            <h1 className="font-serif text-3xl leading-tight font-normal tracking-tight text-balance break-words">{e.name}</h1>
+            <p className="text-muted-foreground">{capital(longDay(e.date))}, <span className="whitespace-nowrap">{hours}</span><br />{e.guests} invités, {place}</p>
+          </div>
         </div>
         <dl className={cn("flex gap-x-10 gap-y-3", brief && "max-lg:hidden")}>
           <div>
@@ -91,9 +97,9 @@ export function Header({ brief }: { brief: boolean }) {
   );
 }
 
-/** Signature, Acompte, Préparation, Jour J, Bilan. Sans la place pour cinq étapes, seule celle en cours s'écrit. */
+/** Signature, Acompte, Préparation, Jour J, et Bilan pour l'administration. Sans la place pour toutes, seule celle en cours s'écrit. */
 export function Steps({ brief }: { brief: boolean }) {
-  const { d, closed } = useDossier();
+  const { d, closed, admin } = useDossier();
   if (closed) return null;
   const { event: e } = d;
   const signed = e.status !== "option";
@@ -105,7 +111,7 @@ export function Steps({ brief }: { brief: boolean }) {
     { name: "Acompte", ok: signed && deposits.every((i) => i.status === "payee"), now: "À recevoir" },
     { name: "Préparation", ok: over, now: d.tasks.length ? `${done} sur ${d.tasks.length}` : "En cours" },
     { name: "Jour J", ok: over, now: "Aujourd'hui" },
-    { name: "Bilan", ok: !!e.review, now: "À faire" },
+    ...(admin ? [{ name: "Bilan", ok: !!e.review, now: "À faire" }] : []),
   ];
   // le jour même, l'étape en cours est le jour J
   if (e.status === "confirme" && d.left <= 0) list[2].ok = true;
@@ -115,7 +121,7 @@ export function Steps({ brief }: { brief: boolean }) {
     <section aria-label="Étapes du dossier" className={cn("@container rounded-xl bg-card px-5 py-4 ring-1 ring-border", brief && "max-lg:hidden")}>
       <div className="@min-[54rem]:hidden">
         <div aria-hidden className="flex gap-1.5">{list.map((s, i) => <span key={s.name} className={cn("h-1.5 flex-1 rounded-full", s.ok ? "bg-tone-green" : i === current ? "bg-primary" : "bg-secondary")} />)}</div>
-        <p className="mt-2.5 font-medium">{now ? `Étape ${current + 1} sur 5 : ${now.name}` : "Dossier complet"}{now ? <span className="font-normal text-muted-foreground">, {now.now.toLowerCase()}</span> : null}</p>
+        <p className="mt-2.5 font-medium">{now ? `Étape ${current + 1} sur ${list.length} : ${now.name}` : "Dossier complet"}{now ? <span className="font-normal text-muted-foreground">, {now.now.toLowerCase()}</span> : null}</p>
       </div>
       <ol className="flex items-center gap-4 @max-[54rem]:hidden">
         {list.map((s, i) => (

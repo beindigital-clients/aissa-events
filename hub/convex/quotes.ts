@@ -3,8 +3,9 @@
  * autre numéro, et prend sa place et son lien au moment de l'envoi. Jusque-là, l'ancien reste valable.
  */
 import { v, type Infer } from "convex/values";
-import { linesTotal } from "../shared/catalog";
+import { freezeLines, linesTotal, stockNeeds } from "../shared/catalog";
 import { addDays, isDay, isTime, longDay, type Day } from "../shared/dates";
+import { owedOf } from "../shared/finances";
 import { formatCents } from "../shared/money";
 import { checkQuote } from "../shared/quotes";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -19,6 +20,7 @@ import { closeQuote, ensureOption, signQuote } from "./model/engine";
 import { canEmail, mailReady, portalUrl, queueEmail } from "./model/mail";
 import { companyOf, filledClauses, settingsOf } from "./model/settings";
 import { vClause, vLine, vVenue } from "./schema";
+import { greeting } from "../shared/labels";
 
 const WHAT = "Ce devis";
 type Quote = Doc<"quotes">;
@@ -86,13 +88,14 @@ export const totals = query({
     ]);
     const sum = (l: readonly { amountCents: number }[]) => l.reduce((a, i) => a + i.amountCents, 0);
     const open = sent.filter((q) => q.validUntil >= today);
-    const late = due.filter((i) => i.kind !== "avoir" && i.dueOn < today);
+    const late = due.filter((i) => i.dueOn < today).map((i) => ({ amountCents: owedOf(i, due) })).filter((i) => i.amountCents > 0);
     const got = paid.filter((i) => i.status === "payee");
     return {
       toSign: { cents: open.reduce((a, q) => a + q.totalCents, 0), n: open.length },
       toCollect: { cents: sum(due) + sum(planned), n: due.filter((i) => i.kind !== "avoir").length + planned.length },
       late: { cents: sum(late), n: late.length },
-      collected: { cents: sum(got), year: Number(year) },
+      /** L'encaissé de l'année relève des finances : réservé à l'administration. */
+      collected: ctx.user.role === "admin" ? { cents: sum(got), year: Number(year) } : null,
     };
   },
 });
@@ -104,7 +107,8 @@ export const get = query({
     const id = ctx.db.normalizeId("quotes", a.id);
     const quote = id ? await ctx.db.get(id) : null;
     if (!id || !quote) return null;
-    const [client, event, replaces, replacedBy, emails] = await Promise.all([
+    const [items, client, event, replaces, replacedBy, emails] = await Promise.all([
+      catalogMap(ctx),
       ctx.db.get(quote.clientId), quote.eventId ? ctx.db.get(quote.eventId) : null, quote.replacesId ? ctx.db.get(quote.replacesId) : null, quote.replacedById ? ctx.db.get(quote.replacedById) : null,
       ctx.db.query("emails").withIndex("by_quote", (q) => q.eq("quoteId", id)).collect(),
     ]);
@@ -118,7 +122,8 @@ export const get = query({
     const useful = (m: Doc<"emails">) => quote.status === "envoye" || (m.kind !== "devis" && m.kind !== "relance") || m.createdAt >= asked;
     const short = (q: Quote | null) => (q ? { _id: q._id, number: q.number } : null);
     return {
-      quote, client, state: stateOf(quote, event, todayParis()), event: event ? { _id: event._id, name: event.name, status: event.status, date: event.date, totalCents: event.totalCents } : null,
+      // un brouillon montre déjà ce que le client lira
+      quote: { ...quote, lines: freezeLines(quote.lines, items, quote.lines) }, client, state: stateOf(quote, event, todayParis()), event: event ? { _id: event._id, name: event.name, status: event.status, date: event.date, totalCents: event.totalCents } : null,
       replaces: short(replaces), replacedBy: short(replacedBy), draftVersion: short(draftVersion), paper: await fileView(ctx, quote.signature?.fileId), link: portalUrl(quote.token), mail: mailWay(client), company: quote.company,
       unsent: emails.filter((m) => (m.status === "manuel" || m.status === "echec") && m.kind !== "alerte" && useful(m)).sort((x, y) => y.createdAt - x.createdAt)[0] ?? null,
       invoices: invoices.sort((x, y) => x._creationTime - y._creationTime).map((i) => ({ _id: i._id, number: i.number, kind: i.kind, label: i.label, status: i.status, amountCents: i.amountCents, dueOn: i.dueOn, paidOn: i.paidOn })),
@@ -202,25 +207,15 @@ export const availability = query({
     const { confirmed, options } = await occupancy(ctx, { date: a.date, venue: a.venue, ...times, exceptEventId: a.except });
     const [sameDay, stock, rentals, items] = await Promise.all([ctx.db.query("events").withIndex("by_date", (q) => q.eq("date", a.date)).collect(), ctx.db.query("stockItems").collect(), ctx.db.query("orders").collect(), catalogMap(ctx)]);
     const own = sameDay.find((e) => e._id === a.except);
-    const lines = a.lines.map((l, i) => ({ ...l, key: String(i), name: "", priceCents: 0 }));
+    // un événement signé garde la composition de ses formules
+    const signed = own?.status === "confirme" ? own.lines : [];
+    const lines = a.lines.map((l, i) => ({ ...l, key: String(i), name: "", priceCents: 0, frozen: l.itemId ? signed.find((x) => x.itemId === l.itemId)?.frozen : undefined }));
     const trial = { ...own, _id: own?._id ?? "essai", kind: "evenement", status: "confirme", date: a.date, lines } as unknown as Doc<"events">;
-    const needs = shortages([trial], stock, [], items);
     const all = shortages([trial, ...sameDay.filter((e) => e._id !== a.except)], stock, rentals.filter((o) => o.rental), items);
-    const mine = new Set([...needs.map((s) => s.stockItemId), ...stockOf(lines, items)]);
+    const mine = new Set(stockNeeds(lines, items).keys());
     return { confirmed: confirmed.map((e) => e.name), options: options.map((e) => e.name), shortages: all.filter((s) => mine.has(s.stockItemId)).map((s) => ({ name: s.name, needed: s.needed, available: s.available })) };
   },
 });
-const stockOf = (lines: { itemId?: Id<"catalogItems">; qty: number }[], items: Awaited<ReturnType<typeof catalogMap>>): string[] => {
-  const out = new Set<string>();
-  const visit = (id: string, path: string[]) => {
-    const it = items.get(id);
-    if (!it || path.includes(id)) return;
-    if (it.stockItemId) out.add(it.stockItemId);
-    it.components?.forEach((c) => visit(c.itemId, [...path, id]));
-  };
-  lines.forEach((l) => l.itemId && visit(l.itemId, []));
-  return [...out];
-};
 
 /** Lignes venues de l'écran : noms bornés, montants vérifiés, une clé unique par ligne. */
 export function cleanLines(lines: readonly Line[]): Line[] {
@@ -312,7 +307,7 @@ async function takePlace(ctx: MutationCtx, q: Quote): Promise<Quote> {
   return { ...q, token: old.token, eventId: old.eventId, requestId: q.requestId ?? old.requestId };
 }
 
-const hello = (c: Doc<"clients"> | null): string => `Bonjour ${c?.contactName ?? c?.name ?? ""},`;
+const hello = (c: Doc<"clients"> | null): string => `${greeting(c)},`;
 
 export const send = mutation({
   args: { id: v.id("quotes") },
@@ -320,10 +315,12 @@ export const send = mutation({
     const draft = await must(ctx, id, WHAT);
     if (draft.status !== "brouillon") throw fail("Ce devis est déjà parti.");
     await assertReady(ctx, draft);
-    const q = await takePlace(ctx, draft);
+    const placed = await takePlace(ctx, draft);
+    // ce que comprend chaque formule est fixé ici : le catalogue peut changer ensuite, pas ce que le client lit et signe
+    const q = { ...placed, lines: freezeLines(placed.lines, await catalogMap(ctx)) };
     const s = await settingsOf(ctx);
     const at = Date.now();
-    await ctx.db.patch(id, { status: "envoye", sentAt: at, updatedAt: at, company: companyOf(s), views: [] });
+    await ctx.db.patch(id, { status: "envoye", lines: q.lines, sentAt: at, updatedAt: at, company: companyOf(s), views: [] });
     const eventId = await ensureOption(ctx, q);
     const client = await ctx.db.get(q.clientId);
     const way = mailWay(client);

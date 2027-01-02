@@ -69,7 +69,7 @@ function Sheet({ d, open, onClose, onOpen, onInvoice }: { d: Data; open: boolean
 
   const main =
     state === "brouillon" ? <Button asChild><Link href={`/devis/${id}/modifier`}><PencilIcon data-icon="inline-start" />Continuer le devis</Link></Button>
-    : state === "envoye" && d.mail !== "sans_adresse" ? <ActionButton icon={BellIcon} pending={remind.pending} onClick={() => void remind.run({ id }, d.mail === "email" ? `Relance envoyée à ${d.client?.name ?? "votre client"}.` : "Relance prête à copier, en haut de cette fiche.")}>Relancer</ActionButton>
+    : state === "envoye" && d.mail !== "sans_adresse" ? <ActionButton variant={q.sentAt && dayInParis(q.sentAt) === today ? "outline" : "default"} icon={BellIcon} pending={remind.pending} onClick={() => void remind.run({ id }, d.mail === "email" ? `Relance envoyée à ${d.client?.name ?? "votre client"}.` : "Relance prête à copier, en haut de cette fiche.")}>Relancer</ActionButton>
     : state === "envoye" ? <Button onClick={copyLink}><LinkIcon data-icon="inline-start" />Copier le lien</Button>
     : state === "signe" || state === "evenement_annule" ? (d.event ? <Button asChild><Link href={`/evenements/${d.event._id}`}>Ouvrir le dossier</Link></Button> : null)
     : state === "remplace" && d.replacedBy ? <Button onClick={() => onOpen(d.replacedBy!._id)}>Ouvrir le devis {d.replacedBy.number}</Button>
@@ -104,7 +104,7 @@ function Sheet({ d, open, onClose, onOpen, onInvoice }: { d: Data; open: boolean
           </>
         }
       >
-        <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-3xl font-semibold tracking-tight"><Money cents={q.totalCents} />{ttc ? <span className="text-base font-normal text-muted-foreground">{ttc}</span> : null}</p><StatusBadge {...STATE[state]} /></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-3xl font-semibold tracking-tight"><Money cents={q.totalCents} />{ttc ? <span className="text-sm font-normal tracking-normal text-muted-foreground">{ttc}</span> : null}</p><StatusBadge {...STATE[state]} /></div>
         <Unsent message={d.unsent} link={d.link} client={d.client} mail={d.mail} waiting={state === "envoye"} what={`votre devis pour ${q.eventName}`} />
         {d.replaces && state === "brouillon" ? <Alert variant="info"><AlertTitle>Nouvelle version du devis {d.replaces.number}</AlertTitle><AlertDescription>L&apos;ancien devis reste valable jusqu&apos;à l&apos;envoi de celui-ci.</AlertDescription></Alert> : null}
         {d.draftVersion ? <Alert variant="info"><AlertTitle>Une nouvelle version est en préparation</AlertTitle><AlertDescription>Le client peut encore signer ce devis tant que le {d.draftVersion.number} n&apos;est pas envoyé.</AlertDescription></Alert> : null}

@@ -5,7 +5,7 @@ import type { QueryCtx } from "./_generated/server";
 import { addDays, daysBetween, daysInMonth, isDay, isTime, longDay, type Day } from "../shared/dates";
 import { fail, mutation, query } from "./lib/functions";
 import { assertFree, catalogMap, clean, log, must, occupancy, optional, overlaps, todayParis } from "./model/core";
-import { bilanOf, loadDossier, nextActions } from "./model/dossier";
+import { actionsFor, bilanOf, loadDossier, nextActions } from "./model/dossier";
 
 const isMonth = (m: string): boolean => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
 const clientNames = async (ctx: QueryCtx, events: readonly Doc<"events">[]): Promise<Map<string, string>> => {
@@ -49,11 +49,12 @@ export const planning = query({
   },
 });
 
-/** Les événements terminés, avec leur marge, puis les événements annulés. */
+/** Les événements terminés, avec leur marge pour l'administration seulement, puis les événements annulés. */
 export const done = query({
   args: {},
   handler: async (ctx) => {
     const today = todayParis();
+    const admin = ctx.user.role === "admin";
     const of = async (s: "termine" | "annule") => (await ctx.db.query("events").withIndex("by_status", (q) => q.eq("status", s)).order("desc").collect()).filter((e) => e.kind === "evenement");
     const [finished, cancelled, items] = await Promise.all([of("termine"), of("annule"), catalogMap(ctx)]);
     const names = await clientNames(ctx, [...finished, ...cancelled]);
@@ -61,8 +62,9 @@ export const done = query({
       finished: await Promise.all(
         finished.map(async (e) => {
           const d = await loadDossier(ctx, e);
-          const b = bilanOf(d, items);
-          return { _id: e._id, name: e.name, date: e.date, client: names.get(e.clientId ?? "") ?? "", plannedCents: b.plannedMarginCents, realCents: b.realMarginCents, salesHtCents: b.salesHtCents, waiting: b.waiting, reviewed: !!e.review, left: nextActions(d, today).length };
+          const b = admin ? bilanOf(d, items) : null;
+          const margin = b && { plannedCents: b.plannedMarginCents, realCents: b.realMarginCents, salesHtCents: b.salesHtCents, waiting: b.waiting };
+          return { _id: e._id, name: e.name, date: e.date, client: names.get(e.clientId ?? "") ?? "", margin, reviewed: !!e.review, left: actionsFor(ctx.user, d, today).length };
         }),
       ),
       cancelled: cancelled.map((e) => ({ _id: e._id, name: e.name, date: e.date, client: names.get(e.clientId ?? "") ?? "", totalCents: e.totalCents, reason: e.cancelReason ?? "" })),

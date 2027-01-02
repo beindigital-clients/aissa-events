@@ -28,7 +28,7 @@ export function Flow({ bars, period, day, onPeriod }: { bars: Month[]; period: P
   return (
     <Section
       title="Entrées et sorties, HT"
-      description={planned ? "En clair, ce qui est prévu d'après vos factures, commandes et charges." : undefined}
+      description={planned ? "Les barres claires montrent ce qui est prévu, d'après vos factures, vos commandes et vos charges." : undefined}
       action={<Choice label="Présentation" value={view} onChange={setView} options={[{ value: "graphique", label: "Graphique" }, { value: "tableau", label: "Tableau" }]} />}
       flush={view === "tableau"}
       className="min-w-0"

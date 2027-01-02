@@ -1,16 +1,18 @@
 /** Le dossier d'un événement : tout ce que la page affiche, et les gestes qui lui appartiennent. */
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { explode, stockNeeds } from "../shared/catalog";
+import { explode, includesOf, stockNeeds } from "../shared/catalog";
 import { daysBetween, isDay, isTime, longDay } from "../shared/dates";
 import { formatCents } from "../shared/money";
 import { fileView, saveFile } from "./files";
 import { fail, mutation, query, requireAdmin, type UserMutationCtx } from "./lib/functions";
 import { assertFree, catalogMap, clean, log, money, must, optional, todayParis } from "./model/core";
-import { bilanOf, inventoryOf, loadDossier, nextActions, shortages, suggestedKeep, type CostRow } from "./model/dossier";
+import { actionsFor, bilanOf, inventoryOf, loadDossier, shortages, suggestedKeep, type CostRow } from "./model/dossier";
 import { amendmentChanges, cancelEvent, tickTask } from "./model/engine";
 import { canEmail, mailReady, portalUrl, queueEmail } from "./model/mail";
+import { settingsOf } from "./model/settings";
 import { vPayMethod } from "./schema";
+import { greeting } from "../shared/labels";
 
 /** Éléments du catalogue dont le nom annonce une décoration de table : le client choisit alors un style. */
 const DECOR = /décoration de table/i;
@@ -22,6 +24,8 @@ export const get = query({
     const event = id ? await ctx.db.get(id) : null;
     if (!event) return null;
     const today = todayParis();
+    // marge, bilan et dépenses : pour l'administration seulement
+    const admin = ctx.user.role === "admin";
     const d = await loadDossier(ctx, event);
     const [items, vendorDocs, stock, gear, run, journal, sameDay, mails] = await Promise.all([
       catalogMap(ctx),
@@ -39,16 +43,9 @@ export const get = query({
 
     // ---- prestations : qui les fournit, et ce que contient une formule
     const lines = event.lines.map((l) => {
-      const it = l.itemId ? items.get(l.itemId) : undefined;
-      const vendorId = it ? it.vendorId : l.vendorId;
-      return {
-        ...l,
-        source: it?.components?.length ? "Pack" : (it ? it.source === "prestataire" : !!vendorId) ? vendorName(vendorId) : "Aïssa Events",
-        parts: (it?.components ?? []).flatMap((c) => {
-          const part = items.get(c.itemId);
-          return part && !part.internal ? [{ name: part.name, qty: c.qty * l.qty }] : [];
-        }),
-      };
+      const inside = explode([l], items);
+      const parts = includesOf(l, items).map((c) => ({ name: c.name, qty: Math.round(c.qty * l.qty * 100) / 100 }));
+      return { ...l, source: parts.length || inside.length > 1 ? "Pack" : inside[0]?.source === "prestataire" ? vendorName(inside[0].vendorId) : "Aïssa Events", parts };
     });
 
     // ---- matériel : ce que l'événement demande, et ce qui manque ce jour-là
@@ -74,8 +71,10 @@ export const get = query({
       for (const r of costRows) {
         if (!r.single || !r.known || r.realCents === r.plannedCents || r.realCents <= 0) continue;
         const realCents = Math.round(r.realCents / r.single.qty);
-        if (realCents === r.single.costCents) continue;
-        advice = { itemId: r.single.itemId!, vendor: r.name, item: r.single.name, diffCents: r.realCents - r.plannedCents, nowCents: r.single.costCents, realCents };
+        // le coût à corriger est celui du catalogue, pas celui gardé dans l'événement
+        const now = items.get(r.single.itemId!)?.costCents;
+        if (now === undefined || realCents === now) continue;
+        advice = { itemId: r.single.itemId!, vendor: r.name, item: r.single.name, diffCents: r.realCents - r.plannedCents, nowCents: now, realCents };
         break;
       }
     }
@@ -87,7 +86,7 @@ export const get = query({
     };
     const request = event.requestId ? await ctx.db.get(event.requestId) : null;
     return {
-      event, today, left: daysBetween(today, event.date), client: d.client, lines, mailReady: mailReady(),
+      event: admin ? event : { ...event, planned: undefined, review: event.review && { at: event.review.at } }, today, left: daysBetween(today, event.date), client: d.client, lines, mailReady: mailReady(),
       quote: d.quote ? { ...d.quote, portal: portalUrl(d.quote.token) } : null,
       requestId: request && !request.archivedAt ? request._id : null,
       amendments: d.amendments.map((x) => ({ ...x, changes: amendmentChanges(x) })).sort((x, y) => y.createdAt - x.createdAt),
@@ -95,10 +94,10 @@ export const get = query({
       orders: d.orders.map((o) => ({ ...o, vendor: vendorName(o.vendorId), trade: vendors.get(o.vendorId)?.trade ?? "", phone: vendors.get(o.vendorId)?.phone, contact: vendors.get(o.vendorId)?.contactName })).sort((x, y) => Number(x.status === "annulee") - Number(y.status === "annulee") || x.vendor.localeCompare(y.vendor)),
       tasks: d.tasks.sort((x, y) => x.order - y.order),
       run: run.sort((x, y) => x.order - y.order),
-      expenses: await Promise.all(d.expenses.map(async (e) => ({ ...e, file: await fileView(ctx, e.fileId), vendor: e.vendorId ? vendorName(e.vendorId) : "" }))),
+      expenses: await Promise.all((admin ? d.expenses : []).map(async (e) => ({ ...e, file: await fileView(ctx, e.fileId), vendor: e.vendorId ? vendorName(e.vendorId) : "" }))),
       entree: await inventory("entree"), sortie: await inventory("sortie"), suggestedKeepCents: suggestedKeep(d),
       insuranceFile: await fileView(ctx, event.insurance.fileId),
-      material, bilan: { ...bilan, rows: costRows.map(({ single, ...r }) => ({ ...r, unitOf: single?.name })) }, advice, actions: nextActions(d, today), journal,
+      material, bilan: admin ? { ...bilan, rows: costRows.map(({ single, ...r }) => ({ ...r, unitOf: single?.name })) } : null, advice: admin ? advice : null, actions: actionsFor(ctx.user, d, today), journal: journal.filter((j) => admin || j.kind !== "bilan"),
       hasDecor: event.lines.some((l) => DECOR.test(l.name)) || leaves.some((l) => DECOR.test(l.name)),
       /** Messages à envoyer soi-même : messagerie absente ou envoi refusé. */
       manual: mails.filter((m) => (m.status === "manuel" || m.status === "echec") && m.kind !== "alerte").map((m) => ({ _id: m._id, to: m.to, toName: m.toName ?? "", subject: m.subject, body: m.action ? `${m.body}\n\n${m.action.label} : ${m.action.url}` : m.body, error: m.error, at: m.createdAt })),
@@ -122,6 +121,11 @@ async function openBooks(ctx: UserMutationCtx, id: Id<"events">): Promise<Doc<"e
   const e = await live(ctx, id);
   if (e.review) throw fail("Le bilan est conclu. Rouvrez-le d'abord, dans l'onglet Finances.");
   return e;
+}
+/** La caution d'un événement annulé se rend aussi. */
+async function cautionOf(ctx: UserMutationCtx, id: Id<"events">): Promise<Doc<"events">> {
+  const e = await must(ctx, id, "Cet événement");
+  return e.kind === "evenement" && e.status === "annule" ? e : openBooks(ctx, id);
 }
 const pastDay = (on: string, what: string): string => {
   if (!isDay(on)) throw fail(`Indiquez ${what}.`);
@@ -239,7 +243,7 @@ export const askInsurance = mutation({
     if (e.insurance.status === "verifiee" || e.insurance.status === "deposee") throw fail("L'attestation est déjà arrivée.");
     const [client, quote] = await Promise.all([e.clientId ? ctx.db.get(e.clientId) : null, e.quoteId ? ctx.db.get(e.quoteId) : null]);
     const url = quote ? portalUrl(quote.token) : "";
-    const body = `Bonjour ${client?.contactName ?? client?.name ?? ""},\n\nPour vous remettre les clés de l'Espace Events le ${longDay(e.date)}, j'ai besoin de votre attestation d'assurance responsabilité civile. Votre assureur vous l'envoie en général le jour même.\n\nVous pouvez la déposer dans votre espace client.\n\nMerci,\nAïssa`;
+    const body = `${greeting(client)},\n\nPour vous remettre les clés de l'Espace Events le ${longDay(e.date)}, j'ai besoin de votre attestation d'assurance responsabilité civile. Votre assureur vous l'envoie en général le jour même.\n\nVous pouvez la déposer dans votre espace client.\n\nMerci,\n${(await settingsOf(ctx)).ownerName}`;
     await ctx.db.patch(id, { insurance: { ...e.insurance, status: "demandee" } });
     if (canEmail(client)) await queueEmail(ctx, { to: client.email, toName: client.name, kind: "assurance", subject: "Votre attestation d'assurance", body, action: url ? { label: "Déposer mon attestation", url } : undefined, eventId: id, quoteId: quote?._id });
     await log(ctx, { kind: "assurance", text: "Attestation d'assurance demandée au client", ...actor(ctx), eventId: id, clientId: e.clientId });
@@ -275,7 +279,7 @@ export const receiveCaution = mutation({
 export const returnCaution = mutation({
   args: { id: v.id("events"), keptCents: v.number(), reason: v.optional(v.string()), on: v.string() },
   handler: async (ctx, a): Promise<null> => {
-    const e = await openBooks(ctx, a.id);
+    const e = await cautionOf(ctx, a.id);
     if (e.caution.status !== "recue") throw fail(e.caution.status === "rendue" ? "La caution est déjà rendue." : "La caution n'est pas encore reçue.");
     const kept = money(a.keptCents, "Le montant retenu");
     if (kept > e.caution.cents) throw fail("Vous ne pouvez pas retenir plus que la caution.");
@@ -292,7 +296,7 @@ export const returnCaution = mutation({
 export const reopenCaution = mutation({
   args: { id: v.id("events") },
   handler: async (ctx, { id }): Promise<null> => {
-    const e = await openBooks(ctx, id);
+    const e = await cautionOf(ctx, id);
     if (e.caution.status === "attendue") throw fail("La caution n'est pas encore reçue.");
     const back = e.caution.status === "rendue";
     await ctx.db.patch(id, { caution: back ? { ...e.caution, status: "recue", returnedOn: undefined, keptCents: 0, keptReason: undefined } : { cents: e.caution.cents, status: "attendue", keptCents: 0 } });
@@ -381,6 +385,7 @@ export const removeRunStep = mutation({
 export const saveExpense = mutation({
   args: { eventId: v.id("events"), id: v.optional(v.id("expenses")), label: v.string(), category: v.string(), cents: v.number(), on: v.string(), vendorId: v.optional(v.id("vendors")), file: v.optional(v.object({ storageId: v.id("_storage"), name: v.string() })) },
   handler: async (ctx, a): Promise<null> => {
+    requireAdmin(ctx.user);
     await openBooks(ctx, a.eventId);
     const label = clean(a.label, 160);
     if (!label) throw fail("Décrivez la dépense.");
@@ -397,6 +402,7 @@ export const saveExpense = mutation({
 export const removeExpense = mutation({
   args: { id: v.id("expenses") },
   handler: async (ctx, { id }): Promise<null> => {
+    requireAdmin(ctx.user);
     const e = await must(ctx, id, "Cette dépense");
     if (!e.eventId) throw fail("Cette dépense n'appartient pas à un événement.");
     await openBooks(ctx, e.eventId);
@@ -408,6 +414,7 @@ export const removeExpense = mutation({
 export const closeReview = mutation({
   args: { id: v.id("events"), note: v.optional(v.string()) },
   handler: async (ctx, a): Promise<null> => {
+    requireAdmin(ctx.user);
     const e = await openBooks(ctx, a.id);
     if (e.status !== "termine") throw fail("Le bilan se conclut après l'événement.");
     await ctx.db.patch(a.id, { review: { at: Date.now(), note: optional(a.note, 2000) } });
@@ -419,6 +426,7 @@ export const closeReview = mutation({
 export const reopenReview = mutation({
   args: { id: v.id("events") },
   handler: async (ctx, { id }): Promise<null> => {
+    requireAdmin(ctx.user);
     const e = await live(ctx, id);
     if (!e.review) throw fail("Le bilan n'est pas conclu.");
     await ctx.db.patch(id, { review: undefined });
@@ -430,6 +438,7 @@ export const reopenReview = mutation({
 export const applyCost = mutation({
   args: { itemId: v.id("catalogItems"), costCents: v.number() },
   handler: async (ctx, a): Promise<null> => {
+    requireAdmin(ctx.user);
     await must(ctx, a.itemId, "Cette prestation");
     await ctx.db.patch(a.itemId, { costCents: money(a.costCents, "Le coût"), costPending: undefined });
     return null;

@@ -52,6 +52,7 @@ export const VAT_RATES = [2000, 1000, 550] as const;
 export const saveTerms = mutation({
   args: { depositPct: v.number(), balanceDays: v.number(), quoteValidityDays: v.number(), cautionCents: v.number(), extraHourCents: v.number(), capacity: v.number(), vatMode: v.union(v.literal("assujetti"), v.literal("franchise")), vatRateBp: v.number() },
   handler: async (ctx, a) => {
+    requireAdmin(ctx.user);
     if (!VAT_RATES.some((r) => r === a.vatRateBp)) throw fail("Choisissez un taux de TVA dans la liste.");
     return save(ctx, {
       depositPct: whole(a.depositPct, 0, 100, "Acompte"), balanceDays: whole(a.balanceDays, 0, 180, "Délai du solde"), quoteValidityDays: whole(a.quoteValidityDays, 1, 365, "Validité du devis"),

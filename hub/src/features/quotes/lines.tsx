@@ -86,7 +86,7 @@ export function LinesSection({ lines, guests, items, onLines, packs }: { lines: 
     <>
       <Section
         title="Prestations" flush className="@container"
-        action={<div className="flex flex-wrap gap-2"><Button id="devis-lignes" variant="outline" onClick={free}>Ligne libre</Button><Button variant="outline" onClick={() => setPicking(true)}><PlusIcon data-icon="inline-start" />Ajouter du catalogue</Button></div>}
+        action={<div className="flex flex-wrap gap-2"><Button id="devis-lignes" variant="outline" onClick={free}>Hors catalogue</Button><Button variant="outline" onClick={() => setPicking(true)}><PlusIcon data-icon="inline-start" />Ajouter du catalogue</Button></div>}
       >
         {lines.length ? (
           <>
@@ -97,7 +97,7 @@ export function LinesSection({ lines, guests, items, onLines, packs }: { lines: 
           </>
         ) : (
           <div className="flex flex-col gap-4 border-t p-5">
-            <p className="text-muted-foreground">{offers.length ? "Partez d'un pack, ou ajoutez des prestations une par une." : "Ajoutez une prestation du catalogue ou une ligne libre."}</p>
+            <p className="text-muted-foreground">{offers.length ? "Partez d'un pack, ou ajoutez des prestations une par une." : "Ajoutez une prestation du catalogue, ou une prestation hors catalogue."}</p>
             {offers.length ? (
               <ul className="grid gap-3 @xl:grid-cols-2">
                 {offers.map((i) => (
@@ -122,7 +122,8 @@ export function LinesSection({ lines, guests, items, onLines, packs }: { lines: 
 
 function Row({ line: l, n, last, item, open, onOpen, onPatch, onMove, onRemove }: { line: Line; n: number; last: boolean; item?: CatalogRow; open: boolean; onOpen: (o: boolean) => void; onPatch: (p: Partial<Line>) => void; onMove: (by: number) => void; onRemove: () => void }) {
   const name = l.name.trim() || `Ligne ${n + 1}`;
-  const parts = item?.parts.filter((p) => !p.internal) ?? [];
+  // une prestation déjà signée garde la composition que le client a lue
+  const parts = l.frozen?.includes ?? item?.parts.filter((p) => !p.internal) ?? [];
   return (
     <li className={cn("grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] items-start gap-x-3 gap-y-3 px-5 py-4", COLS)}>
       <div className="col-span-2 min-w-0 @2xl:col-span-1 @2xl:pt-2">
@@ -133,7 +134,7 @@ function Row({ line: l, n, last, item, open, onOpen, onPatch, onMove, onRemove }
             {parts.length ? <p className="mt-1 text-xs text-muted-foreground">Comprend : {parts.map((p) => `${p.qty === 1 ? "" : `${formatQty(p.qty)} × `}${p.name}`).join(", ")}</p> : null}
           </>
         )}
-        {open ? <p className="font-medium text-muted-foreground">{l.itemId ? "Texte de la prestation" : "Ligne libre"}</p> : null}
+        {open ? <p className="font-medium text-muted-foreground">{l.itemId ? "Texte de la prestation" : "Prestation hors catalogue"}</p> : null}
       </div>
       <div className="col-start-1 row-start-2 @2xl:col-start-auto @2xl:row-start-auto">
         <QtyInput qty={l.qty} onQty={(v) => onPatch({ qty: v ?? 0 })} aria-label={`Quantité, ${name}`} aria-invalid={l.qty <= 0} className="w-full" />

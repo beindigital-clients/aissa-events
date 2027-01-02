@@ -16,6 +16,7 @@ import { PdfButton } from "@/features/documents/download";
 import { useToday } from "@/lib/today";
 import { useUpload } from "@/lib/upload";
 import { cn } from "@/lib/utils";
+import { includesText } from "@shared/catalog";
 import { dayInParis, longDay, shortDay, type Day } from "@shared/dates";
 import { DECOR_STYLES, INVOICE_KIND } from "@shared/labels";
 import { formatCents } from "@shared/money";
@@ -104,7 +105,7 @@ function AmendmentBlock({ v, a, main }: Part & { a: Amendment }) {
       <div className="flex flex-col">
         <Rows>
           {a.rows.map((r, i) => (
-            <Row key={i} label={<span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium wrap-anywhere">{r.name}</span><StatusBadge {...CHANGE[r.kind]} /></span>} sub={r.detail}>
+            <Row key={i} label={<span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium wrap-anywhere">{r.name}</span><StatusBadge {...CHANGE[r.kind]} /></span>} sub={r.includes ? `${r.detail}. ${includesText(r.includes)}` : r.detail}>
               <Money cents={r.diffCents} sign className="font-medium" />
             </Row>
           ))}
@@ -183,7 +184,7 @@ function PayBlock({ v, invoice: i, main, today, justSigned }: Part & { invoice: 
 }
 
 function invoiceWhen(i: Invoice): string {
-  if (i.kind === "avoir") return i.status === "payee" ? `Réglé le ${shortDay(i.paidOn ?? i.dueOn)}` : i.deducted ? `Déduit de la facture ${i.refNumber}` : i.status === "annulee" ? `Annule la facture ${i.refNumber}` : "En votre faveur";
+  if (i.kind === "avoir") return i.status === "payee" ? `Remboursé le ${shortDay(i.paidOn ?? i.dueOn)}` : i.deducted ? `Déduit de la facture ${i.refNumber}` : i.status === "annulee" ? `Annule la facture ${i.refNumber}` : "En votre faveur";
   if (i.status === "payee") return `Payé le ${shortDay(i.paidOn ?? i.dueOn)}`;
   return i.status === "annulee" ? "Rien à régler" : `À régler avant le ${shortDay(i.dueOn)}`;
 }

@@ -35,7 +35,7 @@ export function useSave<F extends AnySave>(ref: F) {
       try {
         const { value, undoId } = await mutate(args);
         if (message)
-          toast.success(message, {
+          toast.success(message.replace(/\.\.$/, "."), { // « Nadia B. » finit déjà par un point
             duration: 9000,
             ...(undoId
               ? {

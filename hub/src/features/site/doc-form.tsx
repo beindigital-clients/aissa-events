@@ -111,7 +111,7 @@ export function DocForm({ docType, docId, sections, title, onClose }: { docType:
         footer={
           <>
             {c && docId ? <ActionButton variant="ghost" icon={Trash2Icon} className="mr-auto text-destructive max-sm:px-2" pending={remove.pending} disabled={pending} onClick={() => void takeOut()}>Retirer du site</ActionButton> : null}
-            <Button type="button" variant="outline" className={c && docId ? "max-sm:hidden" : undefined} onClick={() => (dirty ? setLeaving(true) : onClose())}>Annuler</Button>
+            <Button type="button" variant="outline" className={c && docId ? "max-sm:hidden" : undefined} onClick={() => (dirty ? setLeaving(true) : onClose())}>Revenir</Button>
             <ActionButton type="submit" form={id} pending={pending}>Enregistrer</ActionButton>
           </>
         }

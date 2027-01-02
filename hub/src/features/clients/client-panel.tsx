@@ -65,7 +65,7 @@ function Sheet({ data, onClose, onEdit }: { data: Data; onClose: () => void; onE
       <Stats
         items={[
           { label: "Total signé", value: formatCents(totals.soldCents) },
-          { label: "Déjà réglé", value: formatCents(totals.paidCents), tone: totals.paidCents > 0 ? "success" : "default" },
+          { label: "Déjà payé", value: formatCents(totals.paidCents), tone: totals.paidCents > 0 ? "success" : "default" },
           totals.dueCents < 0 ? { label: "À lui rembourser", value: formatCents(-totals.dueCents), tone: "danger" } : { label: "Reste à payer", value: formatCents(totals.dueCents) },
         ]}
       />
@@ -84,7 +84,7 @@ function Sheet({ data, onClose, onEdit }: { data: Data; onClose: () => void; onE
         {data.quotes.map((q) => <Line key={q._id} href={`/devis?fiche=${q._id}`} title={q.number} detail={`${q.eventName || "Événement sans nom"}, ${q.eventDate ? shortDay(q.eventDate, today) : "date à préciser"}`} cents={q.totalCents} badge={<StatusBadge {...QUOTE_STATUS[q.status]} />} />)}
       </Group>
       <Group title="Factures" empty="Aucune facture." count={data.invoices.length}>
-        {data.invoices.map((i) => <Line key={i._id} href={`/devis?vue=factures&fiche=${i._id}`} title={INVOICE_KIND[i.kind]} detail={[i.number, i.paidOn ? `réglée le ${shortDay(i.paidOn, today)}` : `échéance le ${shortDay(i.dueOn, today)}`].filter(Boolean).join(", ")} cents={i.amountCents} badge={<StatusBadge {...invoiceLabel(i, today)} />} />)}
+        {data.invoices.map((i) => <Line key={i._id} href={`/devis?vue=factures&fiche=${i._id}`} title={INVOICE_KIND[i.kind]} detail={[i.number, i.paidOn ? `${i.kind === "avoir" ? "remboursé" : "payée"} le ${shortDay(i.paidOn, today)}` : i.kind === "avoir" ? undefined : `à régler avant le ${shortDay(i.dueOn, today)}`].filter(Boolean).join(", ")} cents={i.amountCents} badge={<StatusBadge {...invoiceLabel(i, today)} />} />)}
       </Group>
       {data.requests.length ? (
         <Group title="Demandes" empty="" count={data.requests.length}>
@@ -113,7 +113,7 @@ function Line({ href, title, detail, cents, badge }: { href: string; title: stri
       <Link href={href} className="-mx-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md px-2 py-3 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
         <span className="flex min-w-40 flex-1 flex-col">
           <span className="font-medium wrap-anywhere">{title}</span>
-          <span className="text-muted-foreground wrap-anywhere">{detail}</span>
+          <span className="block text-muted-foreground wrap-anywhere first-letter:uppercase">{detail}</span>
         </span>
         <span className="ml-auto flex items-center gap-4">
           {cents === undefined ? null : <Money cents={cents} className="font-medium" />}
@@ -186,7 +186,7 @@ export function ClientEditor({ client, onClose, onDone }: { client?: Data["clien
       title={client ? `Modifier ${client.name}` : "Nouveau client"}
       footer={
         <>
-          <Button variant="ghost" onClick={client ? () => onDone(client._id) : onClose}>Revenir</Button>
+          <Button variant="outline" onClick={client ? () => onDone(client._id) : onClose}>Revenir</Button>
           <ActionButton type="submit" form={`${p}-form`} pending={pending}>{client ? "Enregistrer" : similar ? "Créer quand même" : "Créer le client"}</ActionButton>
         </>
       }

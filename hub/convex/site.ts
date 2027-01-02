@@ -179,6 +179,9 @@ export const keepMine = mutation({
   handler: async (ctx, { id, before }) => {
     const row = await must(ctx, id, "Cette modification");
     const now = read(before);
+    const field = row.path && row.docType ? findField(row.docType, row.path)?.field : undefined;
+    // « avant » vient de l'écran : il ne doit pas faire passer une valeur que le champ refuse
+    if (field) cleanField(field, JSON.parse(row.after), now);
     if (same(now, JSON.parse(row.after))) await ctx.db.delete(id);
     else await ctx.db.patch(id, { before: pack(now), updatedAt: Date.now() });
     return null;

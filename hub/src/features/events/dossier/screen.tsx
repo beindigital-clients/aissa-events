@@ -45,12 +45,12 @@ export function DossierScreen({ id }: { id: string }) {
   }, [other, router]);
 
   const atHome = d?.event.venue === "espace";
-  const tabs = TABS.filter((t) => t.value !== "lieu" || atHome);
+  const admin = me?.role === "admin";
+  const tabs = TABS.filter((t) => t.value !== "lieu" || atHome).map((t) => (t.value === "finances" && !admin ? { ...t, label: "Factures" } : t));
   const tab = tabs.find((t) => t.value === get("onglet"))?.value ?? "suivi";
   const goTab = useCallback((t: Tab, more: Record<string, string | null> = {}) => push({ onglet: t === "suivi" ? null : t, etat: null, ...more }), [push]);
   const closed = d?.event.status === "annule";
-  const admin = me?.role === "admin";
-  const tools = useMemo(() => (d ? { d, closed, admin, open: setOpen, goTab } : null), [d, closed, admin, goTab]);
+  const tools = useMemo(() => (d && me ? { d, closed, admin, open: setOpen, goTab } : null), [d, me, closed, admin, goTab]);
 
   const strip = useRef<HTMLDivElement>(null);
   const ready = !!tools && !other;

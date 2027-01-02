@@ -96,7 +96,7 @@ export function VendorPage({ id }: { id: string }) {
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <Documents d={d} />
-          <Section title="Conditions" action={<Button variant="ghost" onClick={() => at.set({ modifier: "1" })}>Modifier</Button>}>
+          <Section title="Conditions" action={<Button variant="outline" onClick={() => at.set({ modifier: "1" })}>Modifier</Button>}>
             {x.depositTerms || x.payTerms || x.leadTime ? <Facts items={[{ label: "Acompte", value: x.depositTerms }, { label: "Paiement", value: x.payTerms }, { label: "Délai", value: x.leadTime }]} /> : <p className="text-muted-foreground">Acompte, délai de paiement et délai de commande à renseigner.</p>}
           </Section>
           <Section title="Coordonnées et notes">
@@ -144,7 +144,7 @@ function Rates({ rows }: { rows: Full["rates"] }) {
               <Link href={`/catalogue?fiche=${i._id}`} className={rowLink}>{i.name}</Link>
               <span className="text-right whitespace-nowrap">{i.costMissing ? <Badge variant="warning">Coût à renseigner</Badge> : <><Money cents={i.unitCostCents} className="font-medium" /> <span className="text-xs text-muted-foreground">HT / {i.unit}</span></>}</span>
               <span className="text-muted-foreground @2xl:text-right"><span className="@2xl:sr-only">Vendu </span><Money cents={i.priceCents} /> <span className="text-xs">TTC</span></span>
-              {i.costMissing ? <span /> : <Margin pct={i.marginPct} />}
+              {i.costMissing || i.marginPct === null ? <span /> : <Margin pct={i.marginPct} />}
             </li>
           ))}
         </ul>
@@ -163,7 +163,7 @@ function Documents({ d }: { d: Full }) {
   const asks = useOpenings(!!ask);
   const id = d.vendor._id;
   return (
-    <Section title="Documents" flush action={<Button variant="ghost" onClick={() => setForm({ kind: d.missingDocs[0]?.kind ?? "autre" })}><PlusIcon data-icon="inline-start" />Ajouter</Button>}>
+    <Section title="Documents" flush action={<Button variant="outline" onClick={() => setForm({ kind: d.missingDocs[0]?.kind ?? "autre" })}><PlusIcon data-icon="inline-start" />Ajouter</Button>}>
       <ul className="divide-y border-t">
         {d.docs.map((x) => {
           const name = x.label || VENDOR_DOC[x.kind];

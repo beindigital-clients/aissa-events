@@ -5,12 +5,13 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 
+import { freezeLines } from "../shared/catalog";
 import { addDays, dayInParis, weekday, type Day } from "../shared/dates";
 import { PRO_TYPES, ROOMS } from "../shared/labels";
 import { DEFAULT_SETTINGS } from "../shared/defaults";
 import { hashSecret, newSecretToken } from "./lib/authCore";
 import { CATALOGUE_2026, DEMO_STOCK, DEMO_VENDORS } from "./model/catalogue2026";
-import { log, nextNumber } from "./model/core";
+import { catalogMap, log, nextNumber } from "./model/core";
 import { ensureOption, payInvoice, quoteTotal, signQuote } from "./model/engine";
 import { companyOf, filledClauses } from "./model/settings";
 
@@ -56,11 +57,12 @@ export const demo = internalMutation({
         components: i.components?.map(([k, qty]) => ({ itemId: items[k], qty })), internal: i.internal, order: CATALOGUE_2026.indexOf(i),
       });
     }
+    const catalog = await catalogMap(ctx);
     const lines = (...rows: [string, number][]): Doc<"quotes">["lines"] =>
-      rows.map(([k, qty], n) => {
+      freezeLines(rows.map(([k, qty], n) => {
         const it = CATALOGUE_2026.find((x) => x.key === k)!;
         return { key: `l${n}`, itemId: items[k], name: it.name, description: it.description, unit: it.unit, qty, priceCents: it.priceCents };
-      });
+      }), catalog);
 
     // ------------------------------------------------ clients et devis
     const settings = (await ctx.db.query("settings").first())!;

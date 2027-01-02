@@ -101,7 +101,7 @@ export function ClientsPage() {
                     <TableHead className="in-data-large-text:@max-6xl:hidden">Téléphone</TableHead>
                     {head("total", "Montant TTC", true)}
                     {head("due", "Reste à payer", true)}
-                    <TableHead>Statut</TableHead>
+                    <TableHead>État</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

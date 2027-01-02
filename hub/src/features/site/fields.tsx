@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useFile } from "@/features/catalog/pieces";
 import { errorText } from "@/lib/save";
 import { cn } from "@/lib/utils";
-import { dayInParis, timeInParis } from "@shared/dates";
+import { dayInParis, clockInParis } from "@shared/dates";
 import { listed, nameOf, SitePhoto, useSite, type Photo } from "./data";
 import { RichText } from "./rich-text";
 import { itemName } from "./values";
@@ -107,9 +107,9 @@ export function SiteField({ field, value, onChange, error, original }: Props) {
 }
 /** Le même jour à la même heure qu'avant ; midi pour une date neuve. */
 const instant = (day: string, before: string): string => {
-  const time = before ? timeInParis(Date.parse(before)) : "12:00";
+  const time = before ? clockInParis(Date.parse(before)) : "12:00";
   const guess = Date.parse(`${day}T${time}:00Z`);
-  const [h, m] = timeInParis(guess).split(":").map(Number);
+  const [h, m] = clockInParis(guess).split(":").map(Number);
   const [wh, wm] = time.split(":").map(Number);
   let shift = h * 60 + m - (wh * 60 + wm);
   if (shift < -720) shift += 1440;
