@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Espace de travail scratch/collaboration (gitignoré, non livré).
     ".context/**",
+    // Application de gestion : projet séparé, avec ses propres règles.
+    "hub/**",
   ]),
 ]);
 

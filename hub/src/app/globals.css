@@ -1,0 +1,176 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-serif: "Fraunces Variable", Georgia, serif;
+  --font-heading: var(--font-sans);
+  --color-chrome: var(--chrome);
+  --color-gold: var(--gold);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-tone-green: var(--tone-green);
+  --color-tone-green-soft: var(--tone-green-soft);
+  --color-tone-blue: var(--tone-blue);
+  --color-tone-blue-soft: var(--tone-blue-soft);
+  --color-tone-amber: var(--tone-amber);
+  --color-tone-amber-soft: var(--tone-amber-soft);
+  --color-tone-copper: var(--tone-copper);
+  --color-tone-copper-soft: var(--tone-copper-soft);
+  --color-tone-gray: var(--tone-gray);
+  --color-tone-gray-soft: var(--tone-gray-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-control: var(--control);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.9);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.2);
+  --radius-2xl: calc(var(--radius) * 1.6);
+}
+
+@theme {
+  --shadow-xs: 0 1px 2px 0 rgb(27 20 31 / 0.05);
+  --shadow-sm: 0 1px 2px 0 rgb(27 20 31 / 0.08);
+  --shadow-md: 0 4px 12px -2px rgb(27 20 31 / 0.1), 0 2px 4px -2px rgb(27 20 31 / 0.06);
+  --shadow-lg: 0 18px 44px -12px rgb(27 20 31 / 0.24), 0 6px 14px -6px rgb(27 20 31 / 0.1);
+}
+
+/*
+ * Palette : un cadre prune très sombre, un plan de travail clair, l'action en prune, le doré en touches rares (logo, rubrique active).
+ * Les cinq tons d'état disent toujours la même chose : vert réglé, bleu en cours, ambre à faire, cuivre en retard, gris neutre.
+ */
+:root {
+  --background: #fafaf9;
+  --foreground: #1b141f;
+  --card: #ffffff;
+  --card-foreground: #1b141f;
+  --popover: #ffffff;
+  --popover-foreground: #1b141f;
+  --primary: #4b2a5e;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eff1;
+  --secondary-foreground: #1b141f;
+  --muted: #f5f3f5;
+  --muted-foreground: #5d5463;
+  --accent: #f1ebf4;
+  --accent-foreground: #4b2a5e;
+  --destructive: #a8321f;
+  --border: #e7e3e5;
+  --input: #d3cdd1;
+  --control: #8b8090;
+  --ring: #7a4a98;
+  --gold: #b8924e;
+  --chart-1: #7a4a98;
+  --chart-2: #b5802a;
+  --chart-3: #1c6446;
+  --radius: 0.625rem;
+  --chrome: #150e19;
+  --sidebar: #150e19;
+  --sidebar-foreground: #d9d2dc;
+  --sidebar-muted: #9d93a3;
+  --sidebar-primary: #d4b27a;
+  --sidebar-primary-foreground: #150e19;
+  --sidebar-accent: #2a1f30;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2f2535;
+  --sidebar-ring: #d4b27a;
+  --tone-green: #1c6446;
+  --tone-green-soft: #e6f3ec;
+  --tone-blue: #2c4f9e;
+  --tone-blue-soft: #e9effb;
+  --tone-amber: #7a5200;
+  --tone-amber-soft: #fbf2dc;
+  --tone-copper: #9a4318;
+  --tone-copper-soft: #fbebe1;
+  --tone-gray: #544b59;
+  --tone-gray-soft: #eeebee;
+}
+
+@layer base {
+  /* Tout se mesure en rem : 17 px donne un texte courant de 15 px ; « Agrandir le texte » passe à 20 px. */
+  html {
+    font-size: 17px;
+  }
+  html[data-large-text] {
+    font-size: 20px;
+  }
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-sm leading-normal text-foreground antialiased;
+    font-synthesis: none;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+  ::selection {
+    background: #e2d5e9;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+/* Zone à toucher d'au moins 40 px autour d'une case, d'un interrupteur ou d'un lien court, sans changer le dessin. */
+@utility touch-target {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.5rem);
+    height: max(100%, 2.5rem);
+    translate: -50% -50%;
+  }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

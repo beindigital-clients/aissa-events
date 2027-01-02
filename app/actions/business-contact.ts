@@ -13,6 +13,7 @@ import {
 } from "@/lib/contact/form-data";
 import { sendBusinessLeadEmail } from "@/lib/contact/resend";
 import { pushBusinessLeadToHubspot } from "@/lib/contact/hubspot";
+import { pushBusinessLeadToHub } from "@/lib/hub";
 import type { BusinessLeadState } from "./business-contact-state";
 
 /**
@@ -25,6 +26,7 @@ import type { BusinessLeadState } from "./business-contact-state";
  *  3. Rate-limit Upstash (5/h/IP) — partagé avec le contact générique
  *  4. Envoi email Resend (obligatoire) vers contact@aissaevents.com
  *  5. Push HubSpot (optionnel — n'échoue pas si absent)
+ *  6. Copie vers l'application de gestion (optionnel — n'échoue pas si absente)
  */
 export async function submitBusinessForm(
   _prevState: BusinessLeadState,
@@ -89,10 +91,15 @@ export async function submitBusinessForm(
   }
 
   // 4. Email (obligatoire) + CRM (optionnel) en parallèle
-  const [emailResult, hubspotResult] = await Promise.allSettled([
+  const [emailResult, hubspotResult, hubResult] = await Promise.allSettled([
     sendBusinessLeadEmail(parsed.data),
     pushBusinessLeadToHubspot(parsed.data),
+    pushBusinessLeadToHub(parsed.data),
   ]);
+
+  if (hubResult.status === "rejected") {
+    console.error("[business] Application de gestion injoignable (non bloquant) :", hubResult.reason);
+  }
 
   if (emailResult.status === "rejected") {
     console.error("[business] Resend a échoué :", emailResult.reason);

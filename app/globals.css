@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Le hub (hub/) est une application séparée : ses classes ne concernent pas le site. */
+@source not "../hub";
+
 @custom-variant dark (&:is(.dark *));
 /* Mise en page « large » du bandeau de consentement : bureau, ou téléphone en paysage (peu de hauteur). */
 @custom-variant wide {
