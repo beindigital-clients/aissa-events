@@ -20,8 +20,8 @@
       <button id="again" type="button">Réessayer</button>
     </main>
     <script>
-      const hub = new URLSearchParams(location.search).get("hub");
-      const go = () => /^https?:\/\//.test(hub || "") && location.assign(hub);
+      // adresse écrite à la fabrication (scripts/build.mjs)
+      const go = () => location.assign("__HUB_URL__");
       document.getElementById("again").addEventListener("click", go);
       addEventListener("online", go);
       setInterval(() => navigator.onLine && go(), 20000);

@@ -59,7 +59,7 @@ describe.skipIf(!existsSync(`${SITE}/sanity/schemas`))("correspondance avec le s
   });
   test("un champ ajouté au site est décrit ici, ou rangé dans les champs protégés", () => {
     const shields = (t: string) => [...PROTECTED["*"], ...(PROTECTED[t] ?? [])];
-    const covered = (t: string, path: string) => shields(t).some((p) => new RegExp(`^${p.replace(/\./g, "\\.").replace(/\*/g, "[^.]+")}(\\.|$)`).test(path));
+    const covered = (t: string, path: string) => shields(t).some((p) => new RegExp(`^${p.replace(/[.\\+?^$()|[\]{}]/g, "\\$&").replace(/\*/g, "[^.]+")}(\\.|$)`).test(path));
     const missing: string[] = [];
     const visit = (t: string, s: SchemaField, path: string, known: readonly Field[] | null) => {
       if (covered(t, path)) return;

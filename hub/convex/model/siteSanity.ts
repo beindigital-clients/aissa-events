@@ -89,8 +89,26 @@ export async function refreshSite(): Promise<boolean> {
 
 const squeeze = (s: string): string =>
   s.replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/[\s_]+/g, "");
+/** Le texte entre les balises, sans celui des scripts et des styles. Sert à comparer, jamais à afficher. */
+function pageText(html: string): string {
+  const [first, ...parts] = html.split("<");
+  let text = first;
+  let skip: string | null = null;
+  for (const part of parts) {
+    const tag = /^\/?[a-z]+/i.exec(part)?.[0].toLowerCase();
+    if (skip) {
+      if (tag !== `/${skip}`) continue;
+      skip = null;
+    } else if (tag === "script" || tag === "style") {
+      skip = tag;
+      continue;
+    }
+    text += part.slice(part.indexOf(">") + 1);
+  }
+  return text;
+}
 /** Le texte se trouve-t-il dans la page ? Les balises et les espaces ne comptent pas : le site découpe ses titres mot par mot. */
-export const showsText = (html: string, wanted: string): boolean => squeeze(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<[^>]*>/g, "")).includes(squeeze(wanted));
+export const showsText = (html: string, wanted: string): boolean => squeeze(pageText(html)).includes(squeeze(wanted));
 
 export type Seen = "vu" | "à voir" | "pas encore" | "illisible";
 /** Ouvre la page publique et y cherche le nouveau texte. `à voir` : la page répond, sans texte à y chercher. */

@@ -136,7 +136,7 @@ describe("messages", () => {
   });
   it("le texte d'un client ne devient jamais du HTML ni une adresse dangereuse", () => {
     const html = emailHtml({ subject: "<script>1</script>", body: '<img src=x onerror="alert(1)">', action: { label: "<b>Voir</b>", url: 'https://hub.invalid/"><script>' } } as never, "<i>Aïssa</i>");
-    expect(html).not.toMatch(/<script>|<img src=x|<b>Voir|<i>Aïssa/);
+    expect(html).not.toMatch(/<script|<img src=x|<b>Voir|<i>Aïssa/i);
   });
   it("retire les caractères qui inversent le sens de lecture", () => expect(clean("facture\u202efdp.exe\u2066")).toBe("facturefdp.exe"));
   it("un tableur n'exécute pas un nom de client", () => {

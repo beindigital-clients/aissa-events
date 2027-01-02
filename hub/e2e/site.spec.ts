@@ -4,7 +4,7 @@ import { expect, signIn, test, type Hub } from "./support";
 const origin = (hub: Hub) => hub.url.replace(/^http:\/\/e(\d+)\..*/, "http://127.0.0.1:$1");
 /** Une modification faite ailleurs, par exemple dans le Studio de Sanity. */
 const elsewhere = (hub: Hub, mutations: unknown[]) => fetch(`${origin(hub)}/__sanity/v1/data/mutate/essai`, { method: "POST", headers: { Authorization: "Bearer essai" }, body: JSON.stringify({ mutations }) });
-const online = async (hub: Hub, path: string) => (await (await fetch(`${origin(hub)}/__site${path}`)).text()).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
+const online = async (hub: Hub, path: string) => (await (await fetch(`${origin(hub)}/__site${path}`)).text()).split("<").map((part) => part.slice(part.indexOf(">") + 1)).join("").replace(/&#x27;/g, "'");
 const edit = async (app: Page, part: string) => {
   await app.getByRole("button", { name: `Modifier : ${part}`, exact: true }).click();
   return app.getByRole("dialog");

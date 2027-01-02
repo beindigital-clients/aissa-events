@@ -24,7 +24,7 @@ export const whatsappHref = (phone: string, text?: string): string | null => {
 };
 export const mailHref = (email: string, subject?: string, body?: string): string => {
   const q = [subject ? `subject=${encodeURIComponent(subject)}` : "", body ? `body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}` : ""].filter(Boolean).join("&");
-  return `mailto:${encodeURIComponent(email).replace("%40", "@")}${q ? `?${q}` : ""}`;
+  return `mailto:${encodeURIComponent(email).replace(/%40/g, "@")}${q ? `?${q}` : ""}`;
 };
 
 const MONTH = ["janv", "fevr", "mars", "avri", "mai", "juin", "juil", "aout", "sept", "octo", "nove", "dece"];

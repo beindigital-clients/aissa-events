@@ -57,7 +57,7 @@ function createWindow(): void {
   });
   // -3 : chargement interrompu par un autre, pas une panne
   w.webContents.on("did-fail-load", (_e, code, _text, _url, main) => {
-    if (main && code !== -3) void w.loadFile(OFFLINE, { query: { hub: ORIGIN } });
+    if (main && code !== -3) void w.loadFile(OFFLINE);
   });
   w.webContents.on("render-process-gone", (_e, d) => {
     if (d.reason !== "clean-exit") void w.loadURL(ORIGIN).catch(() => undefined);
